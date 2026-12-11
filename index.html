@@ -4,142 +4,517 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Random Video Explorer</title>
+<title>Challenge Mode</title>
 
 <style>
-* { box-sizing:border-box; }
-
-body {
-  background:#111116;
-  color:white;
-  font-family:Arial,sans-serif;
-  text-align:center;
-  padding:25px 12px;
-  margin:0;
+:root {
+  --accent: #ff477e;
+  --bg: #101014;
+  --panel: #1c1b24;
+  --muted: #aaa;
 }
 
-h1 { color:#ff477e; }
+* { box-sizing: border-box; }
 
-input,select,button {
-  padding:13px;
-  margin:6px;
-  border:0;
-  border-radius:9px;
-  font-size:15px;
+body {
+  background: var(--bg);
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+  padding: 22px 12px;
+  margin: 0;
+}
+
+h1 {
+  color: var(--accent);
+  font-size: 30px;
+}
+
+h2 { margin-top: 10px; }
+
+.panel {
+  background: var(--panel);
+  border: 1px solid #33313d;
+  border-radius: 15px;
+  padding: 20px;
+  max-width: 650px;
+  margin: 18px auto;
+}
+
+input, select, button {
+  padding: 13px;
+  margin: 6px;
+  border: 0;
+  border-radius: 9px;
+  font-size: 15px;
+}
+
+input, select {
+  background: #302e39;
+  color: white;
+  width: min(90%, 350px);
 }
 
 button {
-  background:#ff477e;
-  color:white;
-  cursor:pointer;
-  font-weight:bold;
+  background: var(--accent);
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
 }
 
 button:disabled {
-  opacity:.5;
-  cursor:wait;
+  opacity: .5;
+  cursor: wait;
+}
+
+.secondary {
+  background: #383541;
+}
+
+.danger {
+  background: #a93249;
+}
+
+.option-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  max-width: 400px;
+  margin: 10px auto;
+}
+
+.option {
+  background: #302e39;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  padding: 15px 8px;
+  cursor: pointer;
+}
+
+.option.selected {
+  border-color: var(--accent);
+  background: #392632;
+}
+
+.option small {
+  display: block;
+  color: #bbb;
+  margin-top: 5px;
+}
+
+.muted { color: var(--muted); }
+
+#challenge {
+  display: none;
 }
 
 #player {
-  max-width:850px;
-  margin:20px auto;
+  max-width: 850px;
+  margin: 20px auto;
 }
 
 iframe {
-  width:100%;
-  height:480px;
-  border:0;
-  border-radius:12px;
-  background:#222;
+  width: 100%;
+  height: 480px;
+  border: 0;
+  border-radius: 12px;
+  background: black;
 }
 
-#status { color:#bbb; }
-
-#title {
-  font-size:18px;
-  margin:20px;
+.progress-bg {
+  height: 13px;
+  background: #383541;
+  border-radius: 20px;
+  overflow: hidden;
+  margin: 15px 0;
 }
 
+#progress {
+  height: 100%;
+  width: 0%;
+  background: var(--accent);
+  transition: width .5s linear;
+}
+
+.clock {
+  font-size: 52px;
+  font-weight: bold;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-row {
+  display: flex;
+  justify-content: space-around;
+  flex-wrap: wrap;
+  gap: 15px;
+  margin: 18px 0;
+}
+
+.stat {
+  background: #302e39;
+  border-radius: 10px;
+  padding: 13px;
+  min-width: 110px;
+}
+
+.stat strong {
+  display: block;
+  font-size: 19px;
+  margin-top: 5px;
+}
+
+#status {
+  color: #bbb;
+  min-height: 24px;
+}
+
+#finish {
+  display: none;
+}
+
+@media(max-width:600px) {
+  iframe { height: 260px; }
+  .clock { font-size: 42px; }
+}
 </style>
 </head>
 
 <body>
 
-<h1>🎲 Random Video Explorer</h1>
-<p>Discover something random.</p>
+<!-- SETUP -->
 
-<input id="search"
-       placeholder="Search titles (optional)">
+<section id="setup">
+
+<h1>🎲 CHALLENGE MODE</h1>
+<p class="muted">Configure your session</p>
+
+<div class="panel">
+
+<h3>Session duration</h3>
+
+<div class="option-grid" id="durations">
+  <div class="option selected" data-value="5">
+    5 minutes
+  </div>
+  <div class="option" data-value="10">
+    10 minutes
+  </div>
+  <div class="option" data-value="20">
+    20 minutes
+  </div>
+  <div class="option" data-value="30">
+    30 minutes
+  </div>
+</div>
+
+<h3>Difficulty</h3>
+
+<div class="option-grid" id="difficulties">
+
+  <div class="option selected"
+       data-value="easy"
+       data-color="#36bd83">
+    Easy
+    <small>60-second video intervals</small>
+  </div>
+
+  <div class="option"
+       data-value="medium"
+       data-color="#e5ac39">
+    Medium
+    <small>45-second intervals</small>
+  </div>
+
+  <div class="option"
+       data-value="hard"
+       data-color="#f07849">
+    Hard
+    <small>30-second intervals</small>
+  </div>
+
+  <div class="option"
+       data-value="extreme"
+       data-color="#ff477e">
+    Extreme
+    <small>20-second intervals</small>
+  </div>
+
+</div>
+
+<h3>Video category</h3>
 
 <select id="category">
-  <option value="">All videos</option>
+  <option value="">Everything</option>
   <option value="trans">Trans</option>
 </select>
 
-<br>
+<h3>Optional search</h3>
 
-<button id="next" onclick="loadVideo()">
-  🎲 NEXT VIDEO
+<input id="search" placeholder="Search video titles">
+
+<p>
+  <label>
+    <input type="checkbox" id="age" style="width:auto">
+    I confirm I am 18 or older.
+  </label>
+</p>
+
+<button onclick="startChallenge()">
+  START CHALLENGE
 </button>
 
-<p id="status">Ready!</p>
-<h3 id="title"></h3>
+<p class="muted">
+  Video rotation is automatic after starting.
+</p>
 
-<div id="player"></div>
+</div>
+</section>
+
+
+<!-- CHALLENGE -->
+
+<section id="challenge">
+
+<h1>CHALLENGE ACTIVE</h1>
+
+<div class="panel">
+
+  <p class="muted">TIME REMAINING</p>
+
+  <div class="clock" id="clock">05:00</div>
+
+  <div class="progress-bg">
+    <div id="progress"></div>
+  </div>
+
+  <div class="stat-row">
+
+    <div class="stat">
+      <span class="muted">Elapsed</span>
+      <strong id="elapsed">00:00</strong>
+    </div>
+
+    <div class="stat">
+      <span class="muted">Videos</span>
+      <strong id="videoCount">0</strong>
+    </div>
+
+    <div class="stat">
+      <span class="muted">Difficulty</span>
+      <strong id="difficultyLabel">Easy</strong>
+    </div>
+
+  </div>
+
+  <p id="status">Loading...</p>
+
+  <h3 id="title"></h3>
+
+  <div id="player"></div>
+
+  <p class="muted" id="rotation">
+    Automatic video rotation enabled
+  </p>
+
+  <button class="secondary" id="pause"
+          onclick="pauseChallenge()">
+    PAUSE
+  </button>
+
+  <button class="secondary" id="resume"
+          onclick="resumeChallenge()"
+          style="display:none">
+    RESUME
+  </button>
+
+  <button class="danger" onclick="endChallenge()">
+    END SESSION
+  </button>
+
+</div>
+</section>
+
+
+<!-- FINISH -->
+
+<section id="finish">
+
+<div class="panel">
+
+<h1>SESSION COMPLETE</h1>
+
+<h2 id="finishMessage">Well done!</h2>
+
+<p id="finishStats"></p>
+
+<button onclick="resetChallenge()">
+  NEW SESSION
+</button>
+
+</div>
+
+</section>
+
 
 <script>
+
+// =================================
+// CONFIGURATION
+// =================================
 
 const API =
 "https://pornapi.sbs/wp-json/video-library/v1";
 
+const DIFFICULTIES = {
+  easy: {
+    color: "#36bd83",
+    interval: 60,
+    label: "Easy"
+  },
+  medium: {
+    color: "#e5ac39",
+    interval: 45,
+    label: "Medium"
+  },
+  hard: {
+    color: "#f07849",
+    interval: 30,
+    label: "Hard"
+  },
+  extreme: {
+    color: "#ff477e",
+    interval: 20,
+    label: "Extreme"
+  }
+};
+
+
+// =================================
+// STATE
+// =================================
+
+let duration = 5;
+let difficulty = "easy";
+
+let totalSeconds = 300;
+let remainingSeconds = 300;
+
+let videosPlayed = 0;
+let totalPages = 1;
+
+let running = false;
+let paused = false;
 let busy = false;
+
+let timerInterval = null;
+let rotationTimeout = null;
+
+
+// =================================
+// SETUP SELECTIONS
+// =================================
+
+document.querySelectorAll(
+  "#durations .option"
+).forEach(option => {
+
+  option.onclick = () => {
+
+    document.querySelectorAll(
+      "#durations .option"
+    ).forEach(x => x.classList.remove("selected"));
+
+    option.classList.add("selected");
+
+    duration = Number(option.dataset.value);
+  };
+
+});
+
+
+document.querySelectorAll(
+  "#difficulties .option"
+).forEach(option => {
+
+  option.onclick = () => {
+
+    document.querySelectorAll(
+      "#difficulties .option"
+    ).forEach(x => x.classList.remove("selected"));
+
+    option.classList.add("selected");
+
+    difficulty = option.dataset.value;
+
+    document.documentElement.style.setProperty(
+      "--accent",
+      DIFFICULTIES[difficulty].color
+    );
+  };
+
+});
+
+
+// =================================
+// API
+// =================================
 
 async function getVideos(params) {
 
   const url = new URL(API + "/videos");
 
-  Object.entries(params).forEach(([key,value]) => {
-    url.searchParams.set(key,value);
-  });
+  Object.entries(params).forEach(
+    ([key, value]) => {
+      url.searchParams.set(key, value);
+    }
+  );
 
   const response = await fetch(url);
 
   if (!response.ok) {
-    throw new Error("API returned HTTP " + response.status);
+    throw new Error(
+      "API error: " + response.status
+    );
   }
 
   return await response.json();
 }
 
+
+// =================================
+// VIDEO LOADING
+// =================================
+
 async function loadVideo() {
 
-  if (busy) return;
+  if (busy || !running || paused) return;
+
   busy = true;
 
-  const button = document.getElementById("next");
+  clearTimeout(rotationTimeout);
+
   const status = document.getElementById("status");
   const player = document.getElementById("player");
   const title = document.getElementById("title");
 
-  button.disabled = true;
-  status.textContent = "Finding a random video...";
+  status.textContent = "Finding next video...";
   player.replaceChildren();
-  title.textContent = "";
 
   try {
+
+    const params = {
+      per_page: 50,
+      page: 1,
+      orderby: "views",
+      order: "desc"
+    };
 
     const search =
       document.getElementById("search").value.trim();
 
     const category =
       document.getElementById("category").value;
-
-    const params = {
-      per_page: 100,
-      page: 1,
-      orderby: "views",
-      order: "desc"
-    };
 
     if (search.length >= 2) {
       params.q = search;
@@ -149,71 +524,313 @@ async function loadVideo() {
       params.tag = category;
     }
 
-    // First request: discover the number of pages.
-    const first = await getVideos(params);
+    let data;
 
-    const totalPages = Math.max(
-      1,
-      Number(first.pagination?.total_pages || 1)
-    );
+    // First request establishes pagination.
+    if (totalPages === 1 && videosPlayed === 0) {
 
-    // Pick a random page from the catalogue.
-    const randomPage =
-      Math.floor(Math.random() * totalPages) + 1;
+      data = await getVideos(params);
 
-    params.page = randomPage;
+      totalPages = Math.max(
+        1,
+        Number(data.pagination?.total_pages || 1)
+      );
 
-    const data = randomPage === 1
-      ? first
-      : await getVideos(params);
+    } else {
 
-    const videos = data.items || [];
+      params.page =
+        Math.floor(Math.random() * totalPages) + 1;
+
+      data = await getVideos(params);
+
+    }
+
+    let videos = data.items || [];
 
     if (!videos.length) {
       throw new Error("No videos found.");
     }
 
-    // Select a random video from that page.
     const video =
       videos[Math.floor(Math.random() * videos.length)];
 
-    title.textContent = video.title || "Random video";
-
     if (!video.embed_url) {
-      throw new Error("Video has no player URL.");
+      throw new Error("Missing embed URL.");
     }
 
     const embed = new URL(video.embed_url);
 
     if (embed.protocol !== "https:") {
-      throw new Error("Invalid player URL.");
+      throw new Error("Invalid video URL.");
     }
+
+    title.textContent =
+      video.title || "Random video";
 
     const frame = document.createElement("iframe");
 
     frame.src = embed.href;
+
     frame.allow =
       "autoplay; fullscreen; picture-in-picture";
+
     frame.allowFullscreen = true;
+    frame.loading = "eager";
 
     player.appendChild(frame);
 
-    status.textContent =
-      "Video loaded! Press NEXT VIDEO for another.";
+    videosPlayed++;
+
+    document.getElementById(
+      "videoCount"
+    ).textContent = videosPlayed;
+
+    status.textContent = "Video loaded!";
+
+    // Rotate to another video after the selected interval.
+    if (running && !paused) {
+
+      rotationTimeout = setTimeout(
+        loadVideo,
+        DIFFICULTIES[difficulty].interval * 1000
+      );
+
+    }
 
   } catch (error) {
 
     console.error(error);
 
     status.textContent =
-      "Couldn't load video: " + error.message;
+      error.message + " Retrying in 10 seconds.";
+
+    if (running && !paused) {
+
+      rotationTimeout = setTimeout(
+        loadVideo,
+        10000
+      );
+
+    }
 
   } finally {
 
-    button.disabled = false;
     busy = false;
 
   }
+
+}
+
+
+// =================================
+// SESSION TIMER
+// =================================
+
+function updateClock() {
+
+  if (!running || paused) return;
+
+  remainingSeconds--;
+
+  if (remainingSeconds <= 0) {
+
+    remainingSeconds = 0;
+    completeChallenge();
+    return;
+
+  }
+
+  renderClock();
+
+}
+
+
+function renderClock() {
+
+  const mins = Math.floor(
+    remainingSeconds / 60
+  );
+
+  const secs = remainingSeconds % 60;
+
+  document.getElementById("clock").textContent =
+    String(mins).padStart(2, "0") + ":" +
+    String(secs).padStart(2, "0");
+
+  const elapsed = totalSeconds - remainingSeconds;
+
+  document.getElementById("elapsed").textContent =
+    String(Math.floor(elapsed / 60)).padStart(2, "0")
+    + ":" +
+    String(elapsed % 60).padStart(2, "0");
+
+  const percentage =
+    (elapsed / totalSeconds) * 100;
+
+  document.getElementById(
+    "progress"
+  ).style.width = percentage + "%";
+
+}
+
+
+// =================================
+// START
+// =================================
+
+async function startChallenge() {
+
+  if (!document.getElementById("age").checked) {
+    alert("Please confirm that you are 18 or older.");
+    return;
+  }
+
+  totalSeconds = duration * 60;
+  remainingSeconds = totalSeconds;
+
+  videosPlayed = 0;
+  totalPages = 1;
+
+  running = true;
+  paused = false;
+
+  document.getElementById("setup").style.display = "none";
+  document.getElementById("challenge").style.display = "block";
+  document.getElementById("finish").style.display = "none";
+
+  document.getElementById("difficultyLabel").textContent =
+    DIFFICULTIES[difficulty].label;
+
+  document.getElementById("rotation").textContent =
+    "Next video in approximately " +
+    DIFFICULTIES[difficulty].interval +
+    " seconds.";
+
+  renderClock();
+
+  const loaded = await loadVideo();
+
+  if (!loaded) return;
+
+  timerInterval = setInterval(
+    updateClock,
+    1000
+  );
+
+}
+
+
+// =================================
+// PAUSE / RESUME
+// =================================
+
+function pauseChallenge() {
+
+  if (!running || paused) return;
+
+  paused = true;
+
+  clearInterval(timerInterval);
+  clearTimeout(rotationTimeout);
+
+  // Remove player to stop its audio/video.
+  document.getElementById("player").replaceChildren();
+
+  document.getElementById("status").textContent =
+    "Session paused.";
+
+  document.getElementById("pause").style.display = "none";
+  document.getElementById("resume").style.display = "inline-block";
+
+}
+
+
+async function resumeChallenge() {
+
+  if (!running || !paused) return;
+
+  paused = false;
+
+  document.getElementById("pause").style.display = "inline-block";
+  document.getElementById("resume").style.display = "none";
+
+  timerInterval = setInterval(
+    updateClock,
+    1000
+  );
+
+  await loadVideo();
+
+}
+
+
+// =================================
+// FINISH
+// =================================
+
+function completeChallenge() {
+
+  running = false;
+  paused = false;
+
+  clearInterval(timerInterval);
+  clearTimeout(rotationTimeout);
+
+  document.getElementById("player").replaceChildren();
+
+  document.getElementById("challenge").style.display = "none";
+  document.getElementById("finish").style.display = "block";
+
+  document.getElementById("finishMessage").textContent =
+    "Session complete!";
+
+  document.getElementById("finishStats").textContent =
+    "You completed " + duration +
+    " minutes and viewed " + videosPlayed +
+    " videos.";
+
+}
+
+
+function endChallenge() {
+
+  if (!confirm("End this session?")) return;
+
+  running = false;
+  paused = false;
+
+  clearInterval(timerInterval);
+  clearTimeout(rotationTimeout);
+
+  document.getElementById("challenge").style.display = "none";
+  document.getElementById("finish").style.display = "block";
+
+  document.getElementById("finishMessage").textContent =
+    "Session ended.";
+
+  document.getElementById("finishStats").textContent =
+    "Elapsed time: " +
+    (totalSeconds - remainingSeconds) +
+    " seconds. Videos viewed: " + videosPlayed;
+
+}
+
+
+function resetChallenge() {
+
+  clearInterval(timerInterval);
+  clearTimeout(rotationTimeout);
+
+  running = false;
+  paused = false;
+  busy = false;
+
+  document.getElementById("player").replaceChildren();
+
+  document.getElementById("finish").style.display = "none";
+  document.getElementById("challenge").style.display = "none";
+  document.getElementById("setup").style.display = "block";
+
 }
 
 </script>
