@@ -3,16 +3,18 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Random Video Explorer</title>
 
 <style>
 :root {
-  --accent:#35c982;
+  --accent:#36bd83;
   --bg:#101014;
   --panel:#1c1b24;
 }
+
 * { box-sizing:border-box; }
+
 body {
   margin:0;
   padding:20px 12px;
@@ -21,15 +23,18 @@ body {
   font-family:Arial,sans-serif;
   text-align:center;
 }
+
 h1 { color:var(--accent); }
+
 .panel {
-  max-width:750px;
+  max-width:760px;
   margin:18px auto;
   padding:20px;
   background:var(--panel);
   border:1px solid #393641;
   border-radius:16px;
 }
+
 button,input,select {
   padding:12px;
   margin:6px;
@@ -37,15 +42,31 @@ button,input,select {
   border-radius:9px;
   font-size:15px;
 }
+
 button {
   background:var(--accent);
   color:#111;
   font-weight:bold;
   cursor:pointer;
 }
-.secondary { background:#393641;color:white; }
-.danger { background:#a93249;color:white; }
-input,select { background:#302e39;color:white; }
+
+button:disabled { opacity:.5; }
+
+.secondary {
+  background:#393641;
+  color:white;
+}
+
+.danger {
+  background:#a93249;
+  color:white;
+}
+
+input,select {
+  background:#302e39;
+  color:white;
+}
+
 .grid {
   display:grid;
   grid-template-columns:repeat(2,1fr);
@@ -53,6 +74,7 @@ input,select { background:#302e39;color:white; }
   max-width:430px;
   margin:12px auto;
 }
+
 .choice {
   background:#302e39;
   padding:15px;
@@ -60,17 +82,29 @@ input,select { background:#302e39;color:white; }
   cursor:pointer;
   border:2px solid transparent;
 }
-.choice.selected { border-color:var(--accent); }
-.choice small { display:block;color:#bbb;margin-top:5px; }
+
+.choice.selected {
+  border-color:var(--accent);
+}
+
+.choice small {
+  display:block;
+  color:#bbb;
+  margin-top:5px;
+}
+
 .muted { color:#aaa; }
+
 #challenge,#finish { display:none; }
+
 .clock {
-  font-size:55px;
+  font-size:52px;
   font-weight:bold;
   color:var(--accent);
   font-variant-numeric:tabular-nums;
   text-shadow:0 0 18px var(--accent);
 }
+
 .progress {
   height:13px;
   background:#393641;
@@ -78,12 +112,14 @@ input,select { background:#302e39;color:white; }
   overflow:hidden;
   margin:15px 0;
 }
+
 #progress {
   height:100%;
   width:0;
   background:var(--accent);
   transition:width .2s linear;
 }
+
 .stats {
   display:flex;
   justify-content:center;
@@ -91,27 +127,39 @@ input,select { background:#302e39;color:white; }
   flex-wrap:wrap;
   margin:18px;
 }
+
 .stat {
   background:#302e39;
   padding:13px;
   border-radius:10px;
   min-width:105px;
 }
+
 .stat strong {
   display:block;
   font-size:21px;
   color:var(--accent);
   margin-top:5px;
 }
+
 #bpm {
   font-size:55px;
   font-weight:900;
   color:var(--accent);
-  text-shadow:0 0 20px var(--accent);
 }
+
+#tier {
+  display:inline-block;
+  padding:7px 16px;
+  border-radius:30px;
+  background:var(--accent);
+  color:#111;
+  font-weight:bold;
+}
+
 #beat {
-  width:145px;
-  height:145px;
+  width:140px;
+  height:140px;
   border:5px solid var(--accent);
   border-radius:50%;
   margin:22px auto;
@@ -122,13 +170,23 @@ input,select { background:#302e39;color:white; }
   color:var(--accent);
   box-shadow:0 0 25px var(--accent);
 }
-#beat.pulse { animation:beatFlash .22s ease-out; }
-@keyframes beatFlash {
-  0% {transform:scale(1);background:transparent}
-  45% {transform:scale(1.25);background:var(--accent);box-shadow:0 0 70px var(--accent)}
-  100% {transform:scale(1);background:transparent}
+
+#beat.pulse {
+  animation:flash .22s ease-out;
 }
-#player { max-width:850px;margin:20px auto; }
+
+@keyframes flash {
+  45% {
+    transform:scale(1.2);
+    background:var(--accent);
+  }
+}
+
+#player {
+  max-width:850px;
+  margin:20px auto;
+}
+
 iframe {
   width:100%;
   height:450px;
@@ -136,24 +194,46 @@ iframe {
   border-radius:12px;
   background:black;
 }
-#status { min-height:24px; }
-input[type=range] { accent-color:var(--accent); }
+
+.legend {
+  display:flex;
+  justify-content:center;
+  gap:13px;
+  flex-wrap:wrap;
+  margin:15px;
+  font-size:13px;
+}
+
+.dot {
+  display:inline-block;
+  width:10px;
+  height:10px;
+  border-radius:50%;
+  margin-right:4px;
+}
+
 @media(max-width:550px) {
-  iframe {height:260px}
-  .clock {font-size:43px}
+  iframe { height:260px; }
+  .clock { font-size:42px; }
 }
 </style>
 </head>
 
 <body>
 
+<!-- ==========================
+     SETUP SCREEN
+=========================== -->
+
 <section id="setup">
+
 <h1>🎲 RANDOM VIDEO EXPLORER</h1>
 <p class="muted">Configure your session</p>
 
 <div class="panel">
 
 <h3>Session duration</h3>
+
 <div class="grid" id="durations">
   <div class="choice selected" data-value="5">5 minutes</div>
   <div class="choice" data-value="10">10 minutes</div>
@@ -163,209 +243,692 @@ input[type=range] { accent-color:var(--accent); }
   <div class="choice" data-value="45">45 minutes</div>
 </div>
 
-<h3>Difficulty / Theme</h3>
+<h3>Difficulty</h3>
+
 <div class="grid" id="levels">
-  <div class="choice selected" data-value="easy">🟢 Easy<small>60–84 BPM</small></div>
-  <div class="choice" data-value="medium">🟡 Medium<small>85–114 BPM</small></div>
-  <div class="choice" data-value="hard">🔴 Hard<small>115–144 BPM</small></div>
-  <div class="choice" data-value="ultimate">🟣 Ultimate<small>145–180 BPM</small></div>
+
+  <div class="choice selected" data-value="easy">
+    🟢 Easy
+    <small>Mostly green</small>
+  </div>
+
+  <div class="choice" data-value="medium">
+    🟡 Medium
+    <small>Mixed colors</small>
+  </div>
+
+  <div class="choice" data-value="hard">
+    🔴 Hard
+    <small>More red</small>
+  </div>
+
+  <div class="choice" data-value="ultimate">
+    🟣 Ultimate
+    <small>Mostly purple</small>
+  </div>
+
 </div>
 
 <h3>Category</h3>
+
 <select id="category">
-  <option value="">Everything</option>
+  <option value="">All videos</option>
   <option value="trans">Trans</option>
 </select>
 
-<h3>Search</h3>
-<input id="search" placeholder="Optional title search">
+<h3>Search titles</h3>
+<input id="search" placeholder="Optional search">
 
 <h3>Metronome volume</h3>
 <input id="volume" type="range" min="0" max="100" value="35">
 
-<p><label><input type="checkbox" id="sound" checked> Enable sound</label></p>
-<p><label><input type="checkbox" id="visual" checked> Enable visual effects</label></p>
-<p><label><input type="checkbox" id="age"> I confirm I am 18 or older</label></p>
+<p>
+<label>
+<input type="checkbox" id="sound" checked>
+Enable sound
+</label>
+</p>
+
+<p>
+<label>
+<input type="checkbox" id="visual" checked>
+Enable visual effects
+</label>
+</p>
+
+<p>
+<label>
+<input type="checkbox" id="age">
+I confirm I am 18 or older
+</label>
+</p>
 
 <button onclick="start()">START SESSION</button>
+
 </div>
 </section>
 
+
+<!-- ==========================
+     SESSION SCREEN
+=========================== -->
+
 <section id="challenge">
+
 <h1>SESSION ACTIVE</h1>
+
 <div class="panel">
 
 <p class="muted">TIME REMAINING</p>
+
 <div class="clock" id="clock">05:00</div>
 
-<div class="progress"><div id="progress"></div></div>
-
-<div class="stats">
-  <div class="stat">Elapsed<strong id="elapsed">00:00</strong></div>
-  <div class="stat">Videos<strong id="count">0</strong></div>
-  <div class="stat">Clip timer<strong id="clipLeft">--</strong></div>
+<div class="progress">
+  <div id="progress"></div>
 </div>
 
-<hr style="border-color:#393641">
+<div class="stats">
+
+<div class="stat">
+Elapsed
+<strong id="elapsed">00:00</strong>
+</div>
+
+<div class="stat">
+Videos
+<strong id="count">0</strong>
+</div>
+
+<div class="stat">
+Next
+<strong id="clipLeft">--</strong>
+</div>
+
+</div>
+
+<hr>
 
 <h3>METRONOME</h3>
+
+<div id="tier">GREEN</div>
 <div id="bpm">-- BPM</div>
 <div id="beat">♪</div>
-<p id="beatInfo" class="muted">Waiting for audio...</p>
 
-<button class="secondary" onclick="toggleSound()" id="soundButton">🔊 SOUND ON</button>
+<p id="beatInfo" class="muted">Waiting...</p>
 
-<hr style="border-color:#393641">
+<div class="legend">
+  <span><i class="dot" style="background:#36bd83"></i>Green</span>
+  <span><i class="dot" style="background:#e5ac39"></i>Orange</span>
+  <span><i class="dot" style="background:#f05252"></i>Red</span>
+  <span><i class="dot" style="background:#a855f7"></i>Purple</span>
+</div>
+
+<button class="secondary" onclick="toggleSound()" id="soundButton">
+🔊 SOUND ON
+</button>
+
+<hr>
 
 <h3 id="videoTitle">Loading...</h3>
-<div id="player"></div>
-<p id="status" class="muted">Ready</p>
 
-<button class="secondary" onclick="pause()" id="pauseButton">PAUSE</button>
-<button class="secondary" onclick="resume()" id="resumeButton" hidden>RESUME</button>
+<p id="loading">Preparing video...</p>
+
+<div id="player"></div>
+
+<p id="status" class="muted"></p>
+
+<button class="secondary" onclick="pause()" id="pauseButton">
+PAUSE
+</button>
+
+<button class="secondary" onclick="resume()" id="resumeButton" hidden>
+RESUME
+</button>
+
 <button class="danger" onclick="end()">END SESSION</button>
 
 </div>
 </section>
 
+
+<!-- ==========================
+     FINISH SCREEN
+=========================== -->
+
 <section id="finish">
+
 <div class="panel">
 <h1>SESSION COMPLETE</h1>
 <h2 id="finishTitle"></h2>
 <p id="finishStats"></p>
 <button onclick="reset()">NEW SESSION</button>
 </div>
+
 </section>
+
 
 <script>
 
-// API
-const API = "https://pornapi.sbs/wp-json/video-library/v1";
+// =================================
+// API CONFIGURATION
+// =================================
 
-// Configuration
+const API =
+"https://pornapi.sbs/wp-json/video-library/v1";
+
+// IMPORTANT:
+// Approved domain requests can work without a key.
+// Never put your private API key in public GitHub code.
+
+
+// =================================
+// DIFFICULTY SETTINGS
+// =================================
+
 const LEVELS = {
-  easy:{min:60,max:84,color:"#36bd83"},
-  medium:{min:85,max:114,color:"#e5ac39"},
-  hard:{min:115,max:144,color:"#f05252"},
-  ultimate:{min:145,max:180,color:"#a855f7"}
+
+easy: {
+ start:[78,17,4,1],
+ end:[42,32,19,7]
+},
+
+medium: {
+ start:[35,45,17,3],
+ end:[12,38,35,15]
+},
+
+hard: {
+ start:[12,33,40,15],
+ end:[4,18,43,35]
+},
+
+ultimate: {
+ start:[3,12,40,45],
+ end:[1,5,24,70]
+}
+
 };
 
-// State
+
+// =================================
+// COLOR TIERS
+// =================================
+
+const TIERS = [
+
+ {
+  name:"GREEN",
+  color:"#36bd83",
+  min:60,
+  max:89
+ },
+
+ {
+  name:"ORANGE",
+  color:"#e5ac39",
+  min:90,
+  max:119
+ },
+
+ {
+  name:"RED",
+  color:"#f05252",
+  min:120,
+  max:149
+ },
+
+ {
+  name:"PURPLE",
+  color:"#a855f7",
+  min:150,
+  max:180
+ }
+
+];
+
+
+// =================================
+// GLOBAL STATE
+// =================================
+
 let duration=5;
 let difficulty="easy";
+
 let total=300;
 let remaining=300;
 let deadline=0;
+
 let count=0;
+
 let running=false;
 let paused=false;
-let busy=false;
+let loadingVideo=false;
+
 let audio=null;
+
 let beatTimer=null;
 let sessionTimer=null;
 let clipTimer=null;
+
 let beatNumber=0;
 let bpm=70;
+let currentTier=0;
+let beatsUntilChange=0;
+
 let soundOn=true;
 let visualOn=true;
-let videoGeneration=0;
 
-// Helpers
+let generation=0;
+
+// Video preloading state
+let nextVideoPromise=null;
+let recentVideos=new Set();
+
+let clipDeadline=0;
+let pausedClipRemaining=0;
+
+
+// =================================
+// HELPER FUNCTIONS
+// =================================
+
 function randomInt(min,max) {
-  return Math.floor(Math.random()*(max-min+1))+min;
+ return Math.floor(
+  Math.random()*(max-min+1)
+ )+min;
 }
 
-function randomBpm() {
-  const level=LEVELS[difficulty];
-  return randomInt(level.min,level.max);
+function randomFrom(array) {
+ return array[randomInt(0,array.length-1)];
 }
 
 function format(seconds) {
-  const mins=Math.floor(seconds/60);
-  const secs=seconds%60;
-  return String(mins).padStart(2,"0")+":"+String(secs).padStart(2,"0");
+
+ const m=Math.floor(seconds/60);
+ const s=seconds%60;
+
+ return String(m).padStart(2,"0")
+  +":"+String(s).padStart(2,"0");
+
 }
 
-// Setup selectors
-document.querySelectorAll("#durations .choice").forEach(el=>{
-  el.onclick=()=>{
-    document.querySelectorAll("#durations .choice").forEach(x=>x.classList.remove("selected"));
-    el.classList.add("selected");
-    duration=Number(el.dataset.value);
-  };
+
+// =================================
+// SETUP SELECTORS
+// =================================
+
+document.querySelectorAll(
+ "#durations .choice"
+).forEach(el=>{
+
+ el.onclick=()=>{
+
+  document.querySelectorAll(
+   "#durations .choice"
+  ).forEach(x=>
+   x.classList.remove("selected")
+  );
+
+  el.classList.add("selected");
+
+  duration=Number(el.dataset.value);
+
+ };
+
 });
 
-document.querySelectorAll("#levels .choice").forEach(el=>{
-  el.onclick=()=>{
-    document.querySelectorAll("#levels .choice").forEach(x=>x.classList.remove("selected"));
-    el.classList.add("selected");
-    difficulty=el.dataset.value;
-    updateColor();
-  };
+
+document.querySelectorAll(
+ "#levels .choice"
+).forEach(el=>{
+
+ el.onclick=()=>{
+
+  document.querySelectorAll(
+   "#levels .choice"
+  ).forEach(x=>
+   x.classList.remove("selected")
+  );
+
+  el.classList.add("selected");
+
+  difficulty=el.dataset.value;
+
+ };
+
 });
 
-// Colors
+
+// =================================
+// PORNAPI REQUEST FUNCTION
+// =================================
+
+async function getVideos(params) {
+
+ const url=new URL(API+"/videos");
+
+ Object.entries(params).forEach(
+  ([key,value])=>{
+   url.searchParams.set(key,value);
+  }
+ );
+
+ const response=await fetch(url);
+
+ if(!response.ok) {
+  throw new Error(
+   "API returned HTTP "+response.status
+  );
+ }
+
+ return await response.json();
+
+}
+
+
+// =================================
+// FETCH RANDOM VIDEO
+// =================================
+
+async function fetchRandomVideo() {
+
+ const params={
+
+  per_page:100,
+  page:1,
+  orderby:"views",
+  order:"desc"
+
+ };
+
+ const search=
+  document.getElementById("search").value.trim();
+
+ const category=
+  document.getElementById("category").value;
+
+ if(search.length>=2) {
+  params.q=search;
+ }
+
+ if(category) {
+  params.tag=category;
+ }
+
+ // First request gets pagination information.
+ const first=await getVideos(params);
+
+ const totalPages=Math.max(
+  1,
+  Number(first.pagination?.total_pages||1)
+ );
+
+ // Choose a random catalogue page.
+ const page=randomInt(1,totalPages);
+
+ let data=first;
+
+ if(page!==1) {
+
+  params.page=page;
+
+  data=await getVideos(params);
+
+ }
+
+ const videos=data.items||[];
+
+ if(!videos.length) {
+  throw new Error("No videos found.");
+ }
+
+ // Avoid recently selected entries.
+ let available=videos.filter(video=>{
+
+  const id=String(
+   video.id||video.embed_url
+  );
+
+  return !recentVideos.has(id);
+
+ });
+
+ if(!available.length) {
+  available=videos;
+ }
+
+ const video=randomFrom(available);
+
+ const id=String(
+  video.id||video.embed_url
+ );
+
+ recentVideos.add(id);
+
+ if(recentVideos.size>30) {
+
+  recentVideos.delete(
+   recentVideos.values().next().value
+  );
+
+ }
+
+ if(!video.embed_url) {
+  throw new Error("Video has no embed URL.");
+ }
+
+ const embed=new URL(video.embed_url);
+
+ if(embed.protocol!=="https:") {
+  throw new Error("Invalid embed URL.");
+ }
+
+ return video;
+
+}
+
+
+// =================================
+// BACKGROUND PRELOADING
+// =================================
+
+// This fetches the next video's metadata
+// before the current video finishes.
+//
+// It prevents waiting for the API request
+// every time the player changes.
+
+function prefetchNextVideo() {
+
+ if(!nextVideoPromise) {
+
+  nextVideoPromise=fetchRandomVideo();
+
+  nextVideoPromise.catch(error=>{
+
+   console.warn("Video prefetch failed:",error);
+
+   nextVideoPromise=null;
+
+  });
+
+ }
+
+ return nextVideoPromise;
+
+}
+
+
+// =================================
+// END OF PART 1
+//
+// PART 2 CONTINUES INSIDE THIS
+// SAME SCRIPT ELEMENT.
+//
+// DO NOT ADD ANOTHER <script> TAG.
+// =================================
+
+// =================================
+// PROGRESSION
+// =================================
+
+function getProgress() {
+  return Math.min(
+    1,
+    Math.max(0,(total-remaining)/total)
+  );
+}
+
+function getWeights() {
+  const config=LEVELS[difficulty];
+  const progress=getProgress();
+
+  return config.start.map((weight,i)=>
+    weight*(1-progress)+config.end[i]*progress
+  );
+}
+
+function chooseTier() {
+  const weights=getWeights();
+  const sum=weights.reduce((a,b)=>a+b,0);
+
+  let roll=Math.random()*sum;
+
+  for(let i=0;i<weights.length;i++) {
+    roll-=weights[i];
+    if(roll<=0) return i;
+  }
+
+  return 0;
+}
+
+
+// =================================
+// COLOR UPDATE
+// =================================
+
 function updateColor() {
-  document.documentElement.style.setProperty("--accent",LEVELS[difficulty].color);
+  const color=TIERS[currentTier].color;
+
+  document.documentElement.style.setProperty(
+    "--accent",color
+  );
+
+  document.getElementById("tier").textContent=
+    TIERS[currentTier].name;
 }
 
-// Audio
+
+// =================================
+// AUDIO INITIALIZATION
+// =================================
+
 async function initializeAudio() {
-  const AC=window.AudioContext||window.webkitAudioContext;
-  if(!AC) throw new Error("Web Audio is not supported.");
+  const AC=window.AudioContext||
+    window.webkitAudioContext;
+
+  if(!AC) throw new Error("Audio unavailable");
+
   if(!audio) audio=new AC();
-  if(audio.state!=="running") await audio.resume();
-  if(audio.state!=="running") throw new Error("Browser blocked audio.");
+
+  if(audio.state!=="running") {
+    await audio.resume();
+  }
 }
+
+
+// =================================
+// METRONOME SOUND
+// =================================
 
 function playBeep() {
   if(!soundOn||!audio||audio.state!=="running") return;
 
   const oscillator=audio.createOscillator();
   const gain=audio.createGain();
+
   const now=audio.currentTime;
 
   oscillator.type="sine";
-  oscillator.frequency.value=beatNumber%4===0?1100:750;
+  oscillator.frequency.value=
+    beatNumber%4===0?1100:750;
 
-  const volume=Number(document.getElementById("volume").value)/100;
+  const volume=
+    Number(document.getElementById("volume").value)/100;
 
-  gain.gain.setValueAtTime(Math.max(.0001,volume*.2),now);
-  gain.gain.exponentialRampToValueAtTime(.0001,now+.12);
+  gain.gain.setValueAtTime(
+    Math.max(.0001,volume*.2),now
+  );
+
+  gain.gain.exponentialRampToValueAtTime(
+    .0001,now+.12
+  );
 
   oscillator.connect(gain);
   gain.connect(audio.destination);
+
   oscillator.start(now);
   oscillator.stop(now+.13);
 }
 
-// Metronome
+
+// =================================
+// VARIABLE METRONOME
+// =================================
+
+function changeTempo() {
+  currentTier=chooseTier();
+
+  const tier=TIERS[currentTier];
+
+  bpm=randomInt(tier.min,tier.max);
+
+  beatsUntilChange=randomInt(2,6);
+
+  updateColor();
+}
+
 function scheduleBeat() {
   if(!running||paused) return;
 
-  if(beatNumber>0&&beatNumber%4===0) bpm=randomBpm();
+  if(beatsUntilChange<=0) {
+    changeTempo();
+  }
 
-  document.getElementById("bpm").textContent=bpm+" BPM";
-  document.getElementById("beatInfo").textContent="Beat "+(beatNumber%4+1)+" / 4";
+  document.getElementById("bpm").textContent=
+    bpm+" BPM";
+
+  document.getElementById("beatInfo").textContent=
+    "Beat "+(beatNumber%4+1)+" / 4";
 
   if(visualOn) {
     const el=document.getElementById("beat");
+
     el.textContent=beatNumber%4===0?"●":"♪";
+
     el.classList.remove("pulse");
     void el.offsetWidth;
     el.classList.add("pulse");
   }
 
   playBeep();
-  beatNumber++;
 
-  beatTimer=setTimeout(scheduleBeat,60000/bpm);
+  beatNumber++;
+  beatsUntilChange--;
+
+  beatTimer=setTimeout(
+    scheduleBeat,
+    60000/bpm
+  );
 }
 
 function startMetronome() {
   clearTimeout(beatTimer);
+
   beatNumber=0;
-  bpm=randomBpm();
+  beatsUntilChange=0;
+
+  changeTempo();
   scheduleBeat();
 }
 
@@ -373,124 +936,161 @@ function stopMetronome() {
   clearTimeout(beatTimer);
 }
 
-// API
-async function getVideos(params) {
-  const url=new URL(API+"/videos");
 
-  Object.entries(params).forEach(([key,value])=>{
-    url.searchParams.set(key,value);
-  });
+// =================================
+// VIDEO PLAYER
+// =================================
 
-  const response=await fetch(url);
-  if(!response.ok) throw new Error("API error "+response.status);
-
-  return response.json();
-}
-
-// Video loading
 async function loadVideo() {
-  if(!running||paused||busy) return;
+  if(!running||paused||loadingVideo) return;
 
-  busy=true;
+  loadingVideo=true;
+
+  const myGeneration=++generation;
+
   clearTimeout(clipTimer);
 
-  const generation=++videoGeneration;
-  const player=document.getElementById("player");
+  document.getElementById("player").replaceChildren();
 
-  player.replaceChildren();
-  document.getElementById("status").textContent="Finding video...";
+  document.getElementById("loading").textContent=
+    "Loading next video...";
 
   try {
-    const params={
-      per_page:100,
-      page:1,
-      orderby:"views",
-      order:"desc"
-    };
+    // Use the already-prefetched promise.
+    const video=await prefetchNextVideo();
 
-    const search=document.getElementById("search").value.trim();
-    const category=document.getElementById("category").value;
-
-    if(search.length>=2) params.q=search;
-    if(category) params.tag=category;
-
-    const first=await getVideos(params);
-
-    if(!running||paused||generation!==videoGeneration) return;
-
-    const pages=Math.max(1,Number(first.pagination?.total_pages||1));
-    const page=randomInt(1,pages);
-
-    let data=first;
-
-    if(page!==1) {
-      params.page=page;
-      data=await getVideos(params);
+    if(!running||paused||myGeneration!==generation) {
+      return;
     }
 
-    if(!running||paused||generation!==videoGeneration) return;
+    // Clear consumed promise.
+    nextVideoPromise=null;
 
-    const videos=data.items||[];
-    if(!videos.length) throw new Error("No videos found.");
-
-    const video=videos[randomInt(0,videos.length-1)];
-
-    if(!video.embed_url) throw new Error("Missing embed URL.");
+    // Start fetching the following video immediately.
+    // This happens while the current video plays.
+    prefetchNextVideo().catch(error=>{
+      console.warn("Background preload failed:",error);
+    });
 
     const embed=new URL(video.embed_url);
 
-    if(embed.protocol!=="https:") throw new Error("Invalid embed URL.");
+    if(embed.protocol!=="https:") {
+      throw new Error("Invalid player URL");
+    }
 
     const frame=document.createElement("iframe");
+
     frame.src=embed.href;
-    frame.allow="autoplay; fullscreen; picture-in-picture";
+    frame.title=video.title||"Video player";
+
+    frame.allow=
+      "autoplay; fullscreen; picture-in-picture";
+
     frame.allowFullscreen=true;
 
-    document.getElementById("videoTitle").textContent=video.title||"Random video";
-    player.appendChild(frame);
+    frame.referrerPolicy=
+      "strict-origin-when-cross-origin";
+
+    document.getElementById("player").appendChild(frame);
+
+    document.getElementById("videoTitle").textContent=
+      video.title||"Random video";
+
+    document.getElementById("loading").textContent=
+      "Player loaded";
+
+    document.getElementById("status").textContent=
+      "Next video preloaded in background.";
 
     count++;
-    document.getElementById("count").textContent=count;
 
-    document.getElementById("status").textContent="Video loaded.";
+    document.getElementById("count").textContent=
+      count;
 
-    const clipLength=randomInt(15,30);
-
-    document.getElementById("clipLeft").textContent=clipLength+"s";
-
-    clipTimer=setTimeout(loadVideo,clipLength*1000);
+    // Rotate to another video after a random interval.
+    scheduleClip(randomInt(15,30));
 
   } catch(error) {
     console.error(error);
 
+    nextVideoPromise=null;
+
+    document.getElementById("loading").textContent=
+      "Couldn't load video";
+
     document.getElementById("status").textContent=
-      error.message+" · Retrying in 5 seconds.";
+      error.message+" Retrying...";
 
     if(running&&!paused) {
       clipTimer=setTimeout(loadVideo,5000);
     }
 
   } finally {
-    busy=false;
+    loadingVideo=false;
   }
 }
 
-// Timer
+
+// =================================
+// CLIP ROTATION TIMER
+// =================================
+
+function scheduleClip(seconds) {
+  clearTimeout(clipTimer);
+
+  pausedClipRemaining=seconds;
+
+  clipDeadline=Date.now()+seconds*1000;
+
+  document.getElementById("clipLeft").textContent=
+    seconds+"s";
+
+  clipTimer=setTimeout(
+    loadVideo,
+    seconds*1000
+  );
+}
+
+
+// =================================
+// SESSION TIMER
+// =================================
+
 function renderTimer() {
   if(!running||paused) return;
 
-  remaining=Math.max(0,Math.ceil((deadline-Date.now())/1000));
+  remaining=Math.max(
+    0,
+    Math.ceil((deadline-Date.now())/1000)
+  );
 
-  document.getElementById("clock").textContent=format(remaining);
-  document.getElementById("elapsed").textContent=format(total-remaining);
+  document.getElementById("clock").textContent=
+    format(remaining);
+
+  document.getElementById("elapsed").textContent=
+    format(total-remaining);
 
   document.getElementById("progress").style.width=
     ((total-remaining)/total*100)+"%";
 
-  if(remaining<=0) finish(true);
+  const clipRemaining=Math.max(
+    0,
+    Math.ceil((clipDeadline-Date.now())/1000)
+  );
+
+  document.getElementById("clipLeft").textContent=
+    clipRemaining+"s";
+
+  if(remaining<=0) {
+    finish(true);
+  }
 }
 
-// Start
+
+// =================================
+// START SESSION
+// =================================
+
 async function start() {
   if(!document.getElementById("age").checked) {
     alert("Please confirm you are 18 or older.");
@@ -506,79 +1106,121 @@ async function start() {
 
   total=duration*60;
   remaining=total;
+
   deadline=Date.now()+total*1000;
 
   count=0;
+
   running=true;
   paused=false;
-  busy=false;
+  loadingVideo=false;
+
+  generation++;
+
+  nextVideoPromise=null;
+  recentVideos.clear();
 
   soundOn=document.getElementById("sound").checked;
   visualOn=document.getElementById("visual").checked;
-
-  updateColor();
 
   document.getElementById("setup").style.display="none";
   document.getElementById("challenge").style.display="block";
   document.getElementById("finish").style.display="none";
 
   document.getElementById("count").textContent="0";
+
+  document.getElementById("clock").textContent=
+    format(total);
+
+  document.getElementById("progress").style.width="0%";
+
   document.getElementById("pauseButton").hidden=false;
   document.getElementById("resumeButton").hidden=true;
 
-  renderTimer();
+  document.getElementById("player").replaceChildren();
+
   startMetronome();
 
   clearInterval(sessionTimer);
+
   sessionTimer=setInterval(renderTimer,200);
 
+  renderTimer();
+
+  // Begin fetching first video.
   loadVideo();
 }
 
-// Sound toggle
+
+// =================================
+// SOUND CONTROL
+// =================================
+
 function toggleSound() {
   soundOn=!soundOn;
+
   document.getElementById("soundButton").textContent=
     soundOn?"🔊 SOUND ON":"🔇 SOUND OFF";
 }
 
-// Pause
+
+// =================================
+// PAUSE
+// =================================
+
 function pause() {
   if(!running||paused) return;
 
   renderTimer();
+
   if(!running) return;
 
   paused=true;
 
   clearInterval(sessionTimer);
   clearTimeout(clipTimer);
+
   stopMetronome();
 
-  videoGeneration++;
-  busy=false;
+  generation++;
+
+  pausedClipRemaining=Math.max(
+    1,
+    Math.ceil((clipDeadline-Date.now())/1000)
+  );
 
   document.getElementById("player").replaceChildren();
 
-  if(audio&&audio.state==="running") audio.suspend();
+  if(audio&&audio.state==="running") {
+    audio.suspend();
+  }
 
   document.getElementById("pauseButton").hidden=true;
   document.getElementById("resumeButton").hidden=false;
-  document.getElementById("status").textContent="Paused.";
+
+  document.getElementById("status").textContent=
+    "Session paused.";
 }
 
-// Resume
+
+// =================================
+// RESUME
+// =================================
+
 async function resume() {
   if(!running||!paused) return;
 
   try {
-    if(audio&&audio.state!=="running") await audio.resume();
+    if(audio&&audio.state!=="running") {
+      await audio.resume();
+    }
   } catch(error) {
     alert("Could not resume audio.");
     return;
   }
 
   paused=false;
+
   deadline=Date.now()+remaining*1000;
 
   document.getElementById("pauseButton").hidden=false;
@@ -587,22 +1229,32 @@ async function resume() {
   startMetronome();
 
   sessionTimer=setInterval(renderTimer,200);
+
+  // Load the next available video.
   loadVideo();
 }
 
-// Finish
+
+// =================================
+// FINISH SESSION
+// =================================
+
 function finish(completed) {
   running=false;
   paused=false;
-  videoGeneration++;
+
+  generation++;
 
   clearInterval(sessionTimer);
   clearTimeout(clipTimer);
+
   stopMetronome();
 
   document.getElementById("player").replaceChildren();
 
-  if(audio&&audio.state==="running") audio.suspend();
+  if(audio&&audio.state==="running") {
+    audio.suspend();
+  }
 
   document.getElementById("challenge").style.display="none";
   document.getElementById("finish").style.display="block";
@@ -611,26 +1263,46 @@ function finish(completed) {
     completed?"Session completed!":"Session ended.";
 
   document.getElementById("finishStats").textContent=
-    format(total-remaining)+" elapsed · "+count+" videos viewed.";
+    format(total-remaining)+" elapsed · "+
+    count+" videos viewed.";
 }
+
+
+// =================================
+// END SESSION
+// =================================
 
 function end() {
   if(confirm("End session?")) {
     renderTimer();
-    if(running) finish(false);
+
+    if(running) {
+      finish(false);
+    }
   }
 }
 
-// Reset
+
+// =================================
+// RESET
+// =================================
+
 function reset() {
   running=false;
   paused=false;
-  busy=false;
-  videoGeneration++;
+  loadingVideo=false;
+
+  generation++;
 
   clearInterval(sessionTimer);
   clearTimeout(clipTimer);
   clearTimeout(beatTimer);
+
+  nextVideoPromise=null;
+
+  if(audio&&audio.state==="running") {
+    audio.suspend();
+  }
 
   document.getElementById("player").replaceChildren();
 
@@ -642,3 +1314,4 @@ function reset() {
 </script>
 </body>
 </html>
+
