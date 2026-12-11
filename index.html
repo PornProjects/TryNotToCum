@@ -4,8 +4,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Random Video Explorer</title>
-<link rel="preconnect" href="https://pornapi.sbs" crossorigin>
+<title>Reddit Video Explorer</title>
+<link rel="preconnect" href="https://www.reddit.com" crossorigin>
 
 <style>
 :root {
@@ -188,14 +188,6 @@ input,select {
   margin:20px auto;
 }
 
-iframe {
-  width:100%;
-  height:450px;
-  border:0;
-  border-radius:12px;
-  background:black;
-}
-
 video {
   width:100%;
   max-height:450px;
@@ -221,7 +213,6 @@ video {
 }
 
 @media(max-width:550px) {
-  iframe { height:260px; }
   video { max-height:260px; }
   .clock { font-size:42px; }
 }
@@ -236,8 +227,8 @@ video {
 
 <section id="setup">
 
-<h1>🎲 RANDOM VIDEO EXPLORER</h1>
-<p class="muted">Configure your session</p>
+<h1>🎲 REDDIT VIDEO EXPLORER</h1>
+<p class="muted">Choose a subreddit for your randomized session</p>
 
 <div class="panel">
 
@@ -278,15 +269,8 @@ video {
 
 </div>
 
-<h3>Category</h3>
-
-<select id="category">
-  <option value="">All videos</option>
-  <option value="trans">Trans</option>
-</select>
-
-<h3>Search titles</h3>
-<input id="search" placeholder="Optional search">
+<h3>Subreddit</h3>
+<input id="subreddit" maxlength="23" placeholder="videos or r/videos" aria-label="Reddit subreddit">
 
 <h3>Metronome volume</h3>
 <input id="volume" type="range" min="0" max="100" value="35">
@@ -325,6 +309,7 @@ I confirm I am 18 or older
 <section id="challenge">
 
 <h1>SESSION ACTIVE</h1>
+<p id="sourceLabel" class="muted"></p>
 
 <div class="panel">
 
@@ -417,18 +402,6 @@ RESUME
 
 
 <script>
-
-// =================================
-// API CONFIGURATION
-// =================================
-
-const API =
-"https://pornapi.sbs/wp-json/video-library/v1";
-
-// IMPORTANT:
-// Approved domain requests can work without a key.
-// Never put your private API key in public GitHub code.
-
 
 // =================================
 // DIFFICULTY SETTINGS
@@ -532,6 +505,10 @@ let generation=0;
 // Video preloading state
 let nextVideoPromise=null;
 let recentVideos=new Set();
+let videoQueue=[];
+let subreddit="";
+let redditAfter=null;
+let redditFeedExhausted=false;
 let warmedPlayerOrigins=new Set();
 
 let clipDeadline=0;
@@ -548,10 +525,6 @@ function randomInt(min,max) {
  )+min;
 }
 
-function randomFrom(array) {
- return array[randomInt(0,array.length-1)];
-}
-
 function warmPlayerConnection(url) {
  const origin=url.origin;
 
@@ -565,38 +538,6 @@ function warmPlayerConnection(url) {
  preconnect.crossOrigin="anonymous";
  document.head.appendChild(preconnect);
 }
-
-function getVideoDuration(video) {
- const value=video.duration_seconds??video.duration;
- const duration=Number(value);
-
- if(Number.isFinite(duration)&&duration>0) return duration;
-
- const parts=String(value||"").split(":").map(Number);
-
- if(parts.length<2||parts.length>3||
-    parts.some(part=>!Number.isFinite(part)||part<0)) {
-  return null;
- }
-
- return parts.reduce(
-  (seconds,part)=>seconds*60+part,
-  0
- );
-}
-
-function setEmbedStart(embed,duration) {
- if(!duration) return;
-
- const start=Math.floor(duration*.75);
-
- if(embed.hostname==="player.vimeo.com") {
-  embed.hash="t="+start+"s";
- } else {
-  embed.searchParams.set("start",String(start));
- }
-}
-
 
 function format(seconds) {
 
@@ -656,133 +597,120 @@ document.querySelectorAll(
 
 
 // =================================
-// PORNAPI REQUEST FUNCTION
+// REDDIT VIDEO FEED
 // =================================
 
-async function getVideos(params) {
+function shuffle(array) {
+ for(let i=array.length-1;i>0;i--) {
+  const j=randomInt(0,i);
+  [array[i],array[j]]=[array[j],array[i]];
+ }
+ return array;
+}
 
- const url=new URL(API+"/videos");
-
- Object.entries(params).forEach(
-  ([key,value])=>{
-   url.searchParams.set(key,value);
-  }
+async function getSubredditVideos() {
+ const url=new URL(
+  "https://www.reddit.com/r/"+
+  encodeURIComponent(subreddit)+
+  "/hot.json"
  );
 
- const response=await fetch(url);
+ url.searchParams.set("limit","100");
+ url.searchParams.set("raw_json","1");
+
+ if(redditAfter) {
+  url.searchParams.set("after",redditAfter);
+ }
+
+ const response=await fetch(url,{
+  headers:{"Accept":"application/json"}
+ });
 
  if(!response.ok) {
   throw new Error(
-   "API returned HTTP "+response.status
+   "Reddit returned HTTP "+response.status+
+   " while loading r/"+subreddit+"."
   );
  }
 
- return await response.json();
+ const result=await response.json();
+ const listing=result?.data;
 
+ if(!Array.isArray(listing?.children)) {
+  throw new Error("Reddit returned an invalid video listing.");
+ }
+
+ redditAfter=listing.after||null;
+
+ return listing.children.flatMap(child=>{
+  const post=child?.data;
+  const redditVideo=
+   post?.secure_media?.reddit_video||
+   post?.media?.reddit_video;
+  const url=redditVideo?.fallback_url;
+
+  if(!post||!url) return [];
+
+  let videoUrl;
+
+  try {
+   videoUrl=new URL(url);
+  } catch {
+   return [];
+  }
+
+  if(videoUrl.protocol!=="https:"||
+     videoUrl.hostname!=="v.redd.it") {
+   return [];
+  }
+
+  return [{
+   id:String(post.id),
+   title:post.title||"Reddit video",
+   embed_url:videoUrl.href,
+   duration_seconds:redditVideo.duration
+  }];
+ });
 }
 
-
-// =================================
-// FETCH RANDOM VIDEO
-// =================================
-
 async function fetchRandomVideo() {
+ let pagesChecked=0;
 
- const params={
-
-  per_page:100,
-  page:1,
-  orderby:"views",
-  order:"desc"
-
- };
-
- const search=
-  document.getElementById("search").value.trim();
-
- const category=
-  document.getElementById("category").value;
-
- if(search.length>=2) {
-  params.q=search;
+ if(redditFeedExhausted) {
+  redditAfter=null;
+  redditFeedExhausted=false;
  }
 
- if(category) {
-  params.tag=category;
+ while(!videoQueue.length&&pagesChecked<3) {
+  const videos=await getSubredditVideos();
+  pagesChecked++;
+  redditFeedExhausted=!redditAfter;
+
+  videoQueue=shuffle(videos.filter(video=>
+   !recentVideos.has(video.id)
+  ));
+
+  if(redditFeedExhausted) break;
  }
 
- // First request gets pagination information.
- const first=await getVideos(params);
-
- const totalPages=Math.max(
-  1,
-  Number(first.pagination?.total_pages||1)
- );
-
- // Choose a random catalogue page.
- const page=randomInt(1,totalPages);
-
- let data=first;
-
- if(page!==1) {
-
-  params.page=page;
-
-  data=await getVideos(params);
-
- }
-
- const videos=data.items||[];
-
- if(!videos.length) {
-  throw new Error("No videos found.");
- }
-
- // Avoid recently selected entries.
- let available=videos.filter(video=>{
-
-  const id=String(
-   video.id||video.embed_url
+ if(!videoQueue.length) {
+  throw new Error(
+   "No new Reddit-hosted videos found in r/"+
+   subreddit+". Try a subreddit with more video posts."
   );
-
-  return !recentVideos.has(id);
-
- });
-
- if(!available.length) {
-  available=videos;
  }
 
- const video=randomFrom(available);
-
- const id=String(
-  video.id||video.embed_url
- );
-
- recentVideos.add(id);
+ const video=videoQueue.shift();
+ recentVideos.add(video.id);
 
  if(recentVideos.size>30) {
-
-  recentVideos.delete(
-   recentVideos.values().next().value
-  );
-
+  recentVideos.delete(recentVideos.values().next().value);
  }
 
- if(!video.embed_url) {
-  throw new Error("Video has no embed URL.");
- }
-
- const embed=new URL(video.embed_url);
-
- if(embed.protocol!=="https:") {
-  throw new Error("Invalid embed URL.");
- }
-
- warmPlayerConnection(embed);
+ const videoUrl=new URL(video.embed_url);
+ warmPlayerConnection(videoUrl);
 
  return video;
-
 }
 
 
@@ -1032,47 +960,25 @@ async function loadVideo() {
 
     const embed=new URL(video.embed_url);
 
-    if(embed.protocol!=="https:") {
+    if(embed.protocol!=="https:"||embed.hostname!=="v.redd.it") {
       throw new Error("Invalid player URL");
     }
 
-    const duration=getVideoDuration(video);
-    const isDirectVideo=/\.(mp4|webm|ogg)$/i.test(embed.pathname);
-    const frame=document.createElement(isDirectVideo?"video":"iframe");
-
-    if(isDirectVideo) {
-      frame.src=embed.href;
-      frame.controls=true;
-      frame.preload="auto";
-      frame.playsInline=true;
-      frame.addEventListener("loadedmetadata",()=>{
-        if(Number.isFinite(frame.duration)&&frame.duration>0) {
-          frame.currentTime=frame.duration*.75;
-          document.getElementById("loading").textContent=
-            "Video ready at about 75%.";
-        }
-      },{once:true});
-    } else {
-      setEmbedStart(embed,duration);
-      frame.src=embed.href;
-      frame.title=video.title||"Video player";
-
-      frame.allow=
-        "autoplay; fullscreen; picture-in-picture";
-
-      frame.allowFullscreen=true;
-
-      frame.referrerPolicy=
-        "strict-origin-when-cross-origin";
-
-      frame.fetchPriority="high";
-      frame.addEventListener("load",()=>{
+    const frame=document.createElement("video");
+    frame.src=embed.href;
+    frame.controls=true;
+    frame.preload="auto";
+    frame.playsInline=true;
+    frame.addEventListener("loadedmetadata",()=>{
+      if(Number.isFinite(frame.duration)&&frame.duration>0) {
+        frame.currentTime=frame.duration*.75;
         document.getElementById("loading").textContent=
-          duration
-            ?"Player page loaded; requested start near 75%. Buffering may continue."
-            :"Player page loaded; duration isn't available for a 75% start.";
-      },{once:true});
-    }
+          "Video ready.";
+      }
+    },{once:true});
+    frame.addEventListener("ended",()=>{
+      if(running&&!paused) loadVideo();
+    },{once:true});
 
     document.getElementById("player").appendChild(frame);
 
@@ -1080,7 +986,7 @@ async function loadVideo() {
       video.title||"Random video";
 
     document.getElementById("status").textContent=
-      "Next video preloaded in background.";
+      "Randomized from r/"+subreddit+".";
 
     count++;
 
@@ -1099,10 +1005,10 @@ async function loadVideo() {
       "Couldn't load video";
 
     document.getElementById("status").textContent=
-      error.message+" Retrying...";
+      error.message+" Retrying in 15 seconds...";
 
     if(running&&!paused) {
-      clipTimer=setTimeout(loadVideo,5000);
+      clipTimer=setTimeout(loadVideo,15000);
     }
 
   } finally {
@@ -1177,6 +1083,15 @@ async function start() {
     return;
   }
 
+  const subredditInput=
+    document.getElementById("subreddit").value.trim()
+      .replace(/^r\//i,"");
+
+  if(!/^[A-Za-z0-9_]{1,21}$/.test(subredditInput)) {
+    alert("Enter a valid subreddit name, such as videos or r/videos.");
+    return;
+  }
+
   try {
     await initializeAudio();
   } catch(error) {
@@ -1190,6 +1105,7 @@ async function start() {
   deadline=Date.now()+total*1000;
 
   count=0;
+  subreddit=subredditInput;
 
   running=true;
   paused=false;
@@ -1199,6 +1115,9 @@ async function start() {
 
   nextVideoPromise=null;
   recentVideos.clear();
+  videoQueue=[];
+  redditAfter=null;
+  redditFeedExhausted=false;
 
   soundOn=document.getElementById("sound").checked;
   visualOn=document.getElementById("visual").checked;
@@ -1208,6 +1127,8 @@ async function start() {
   document.getElementById("finish").style.display="none";
 
   document.getElementById("count").textContent="0";
+  document.getElementById("sourceLabel").textContent=
+    "Videos from r/"+subreddit;
 
   document.getElementById("clock").textContent=
     format(total);
