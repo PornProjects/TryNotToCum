@@ -1,128 +1,221 @@
 
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Random Video</title>
+<title>Random Video Explorer</title>
+
 <style>
+* { box-sizing:border-box; }
+
 body {
-  background:#111;
+  background:#111116;
   color:white;
-  font-family:Arial;
+  font-family:Arial,sans-serif;
   text-align:center;
-  padding:20px;
+  padding:25px 12px;
+  margin:0;
 }
-h1 {color:#ff477e}
-button,input {
+
+h1 { color:#ff477e; }
+
+input,select,button {
   padding:13px;
-  margin:7px;
+  margin:6px;
   border:0;
-  border-radius:8px;
+  border-radius:9px;
+  font-size:15px;
 }
+
 button {
   background:#ff477e;
   color:white;
   cursor:pointer;
+  font-weight:bold;
 }
+
+button:disabled {
+  opacity:.5;
+  cursor:wait;
+}
+
+#player {
+  max-width:850px;
+  margin:20px auto;
+}
+
 iframe {
   width:100%;
-  max-width:850px;
   height:480px;
   border:0;
   border-radius:12px;
+  background:#222;
 }
+
+#status { color:#bbb; }
+
+#title {
+  font-size:18px;
+  margin:20px;
+}
+
 </style>
 </head>
+
 <body>
 
-<h1>🎲 Random Video</h1>
+<h1>🎲 Random Video Explorer</h1>
+<p>Discover something random.</p>
 
-<input id="search" placeholder="Search videos (optional)">
+<input id="search"
+       placeholder="Search titles (optional)">
+
+<select id="category">
+  <option value="">All videos</option>
+  <option value="trans">Trans</option>
+</select>
+
 <br>
-<button onclick="loadVideo()">NEXT VIDEO</button>
+
+<button id="next" onclick="loadVideo()">
+  🎲 NEXT VIDEO
+</button>
 
 <p id="status">Ready!</p>
 <h3 id="title"></h3>
+
 <div id="player"></div>
 
 <script>
+
 const API =
 "https://pornapi.sbs/wp-json/video-library/v1";
 
+let busy = false;
+
+async function getVideos(params) {
+
+  const url = new URL(API + "/videos");
+
+  Object.entries(params).forEach(([key,value]) => {
+    url.searchParams.set(key,value);
+  });
+
+  const response = await fetch(url);
+
+  if (!response.ok) {
+    throw new Error("API returned HTTP " + response.status);
+  }
+
+  return await response.json();
+}
+
 async function loadVideo() {
+
+  if (busy) return;
+  busy = true;
+
+  const button = document.getElementById("next");
   const status = document.getElementById("status");
   const player = document.getElementById("player");
   const title = document.getElementById("title");
 
-  status.textContent = "Finding video...";
+  button.disabled = true;
+  status.textContent = "Finding a random video...";
   player.replaceChildren();
   title.textContent = "";
 
   try {
-    const params = new URLSearchParams({
-      per_page: "100",
-      orderby: "views",
-      order: "desc"
-    });
 
-    const query =
+    const search =
       document.getElementById("search").value.trim();
 
-    if (query) params.set("q", query);
+    const category =
+      document.getElementById("category").value;
 
-    const response = await fetch(
-      `${API}/videos?${params}`
-    );
+    const params = {
+      per_page: 100,
+      page: 1,
+      orderby: "views",
+      order: "desc"
+    };
 
-    if (!response.ok) {
-      throw new Error("API error: " + response.status);
+    if (search.length >= 2) {
+      params.q = search;
     }
 
-    const data = await response.json();
+    if (category) {
+      params.tag = category;
+    }
+
+    // First request: discover the number of pages.
+    const first = await getVideos(params);
+
+    const totalPages = Math.max(
+      1,
+      Number(first.pagination?.total_pages || 1)
+    );
+
+    // Pick a random page from the catalogue.
+    const randomPage =
+      Math.floor(Math.random() * totalPages) + 1;
+
+    params.page = randomPage;
+
+    const data = randomPage === 1
+      ? first
+      : await getVideos(params);
+
     const videos = data.items || [];
 
     if (!videos.length) {
-      throw new Error("No videos found");
+      throw new Error("No videos found.");
     }
 
+    // Select a random video from that page.
     const video =
       videos[Math.floor(Math.random() * videos.length)];
 
     title.textContent = video.title || "Random video";
 
-    let embed = video.embed_url;
-
-    if (!embed) {
-      const details = await fetch(
-        `${API}/player/${video.id}`
-      );
-
-      if (!details.ok) {
-        throw new Error("Could not get player");
-      }
-
-      const playerData = await details.json();
-      embed = playerData.embed_url;
+    if (!video.embed_url) {
+      throw new Error("Video has no player URL.");
     }
 
-    if (!embed) {
-      throw new Error("Player URL missing");
+    const embed = new URL(video.embed_url);
+
+    if (embed.protocol !== "https:") {
+      throw new Error("Invalid player URL.");
     }
 
     const frame = document.createElement("iframe");
-    frame.src = embed;
-    frame.allow = "fullscreen; picture-in-picture";
+
+    frame.src = embed.href;
+    frame.allow =
+      "autoplay; fullscreen; picture-in-picture";
     frame.allowFullscreen = true;
 
     player.appendChild(frame);
-    status.textContent = "Video loaded!";
+
+    status.textContent =
+      "Video loaded! Press NEXT VIDEO for another.";
 
   } catch (error) {
-    status.textContent = error.message;
+
     console.error(error);
+
+    status.textContent =
+      "Couldn't load video: " + error.message;
+
+  } finally {
+
+    button.disabled = false;
+    busy = false;
+
   }
 }
+
 </script>
 
 </body>
