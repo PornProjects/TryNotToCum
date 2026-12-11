@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Random Video Explorer</title>
+<link rel="preconnect" href="https://pornapi.sbs" crossorigin>
 
 <style>
 :root {
@@ -195,6 +196,13 @@ iframe {
   background:black;
 }
 
+video {
+  width:100%;
+  max-height:450px;
+  border-radius:12px;
+  background:black;
+}
+
 .legend {
   display:flex;
   justify-content:center;
@@ -214,6 +222,7 @@ iframe {
 
 @media(max-width:550px) {
   iframe { height:260px; }
+  video { max-height:260px; }
   .clock { font-size:42px; }
 }
 </style>
@@ -523,6 +532,7 @@ let generation=0;
 // Video preloading state
 let nextVideoPromise=null;
 let recentVideos=new Set();
+let warmedPlayerOrigins=new Set();
 
 let clipDeadline=0;
 let pausedClipRemaining=0;
@@ -541,6 +551,52 @@ function randomInt(min,max) {
 function randomFrom(array) {
  return array[randomInt(0,array.length-1)];
 }
+
+function warmPlayerConnection(url) {
+ const origin=url.origin;
+
+ if(warmedPlayerOrigins.has(origin)) return;
+
+ warmedPlayerOrigins.add(origin);
+
+ const preconnect=document.createElement("link");
+ preconnect.rel="preconnect";
+ preconnect.href=origin;
+ preconnect.crossOrigin="anonymous";
+ document.head.appendChild(preconnect);
+}
+
+function getVideoDuration(video) {
+ const value=video.duration_seconds??video.duration;
+ const duration=Number(value);
+
+ if(Number.isFinite(duration)&&duration>0) return duration;
+
+ const parts=String(value||"").split(":").map(Number);
+
+ if(parts.length<2||parts.length>3||
+    parts.some(part=>!Number.isFinite(part)||part<0)) {
+  return null;
+ }
+
+ return parts.reduce(
+  (seconds,part)=>seconds*60+part,
+  0
+ );
+}
+
+function setEmbedStart(embed,duration) {
+ if(!duration) return;
+
+ const start=Math.floor(duration*.75);
+
+ if(embed.hostname==="player.vimeo.com") {
+  embed.hash="t="+start+"s";
+ } else {
+  embed.searchParams.set("start",String(start));
+ }
+}
+
 
 function format(seconds) {
 
@@ -722,6 +778,8 @@ async function fetchRandomVideo() {
  if(embed.protocol!=="https:") {
   throw new Error("Invalid embed URL.");
  }
+
+ warmPlayerConnection(embed);
 
  return video;
 
@@ -978,26 +1036,48 @@ async function loadVideo() {
       throw new Error("Invalid player URL");
     }
 
-    const frame=document.createElement("iframe");
+    const duration=getVideoDuration(video);
+    const isDirectVideo=/\.(mp4|webm|ogg)$/i.test(embed.pathname);
+    const frame=document.createElement(isDirectVideo?"video":"iframe");
 
-    frame.src=embed.href;
-    frame.title=video.title||"Video player";
+    if(isDirectVideo) {
+      frame.src=embed.href;
+      frame.controls=true;
+      frame.preload="auto";
+      frame.playsInline=true;
+      frame.addEventListener("loadedmetadata",()=>{
+        if(Number.isFinite(frame.duration)&&frame.duration>0) {
+          frame.currentTime=frame.duration*.75;
+          document.getElementById("loading").textContent=
+            "Video ready at about 75%.";
+        }
+      },{once:true});
+    } else {
+      setEmbedStart(embed,duration);
+      frame.src=embed.href;
+      frame.title=video.title||"Video player";
 
-    frame.allow=
-      "autoplay; fullscreen; picture-in-picture";
+      frame.allow=
+        "autoplay; fullscreen; picture-in-picture";
 
-    frame.allowFullscreen=true;
+      frame.allowFullscreen=true;
 
-    frame.referrerPolicy=
-      "strict-origin-when-cross-origin";
+      frame.referrerPolicy=
+        "strict-origin-when-cross-origin";
+
+      frame.fetchPriority="high";
+      frame.addEventListener("load",()=>{
+        document.getElementById("loading").textContent=
+          duration
+            ?"Player page loaded; requested start near 75%. Buffering may continue."
+            :"Player page loaded; duration isn't available for a 75% start.";
+      },{once:true});
+    }
 
     document.getElementById("player").appendChild(frame);
 
     document.getElementById("videoTitle").textContent=
       video.title||"Random video";
-
-    document.getElementById("loading").textContent=
-      "Player loaded";
 
     document.getElementById("status").textContent=
       "Next video preloaded in background.";
