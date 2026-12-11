@@ -608,6 +608,45 @@ function shuffle(array) {
  return array;
 }
 
+function getRedditListing(url) {
+ return new Promise((resolve,reject)=>{
+  const callbackName=
+   "redditJsonp_"+Date.now()+"_"+randomInt(0,999999);
+  const requestUrl=new URL(url);
+  const script=document.createElement("script");
+  let timeout;
+
+  const cleanup=()=>{
+   clearTimeout(timeout);
+   delete window[callbackName];
+   script.remove();
+  };
+
+  window[callbackName]=result=>{
+   cleanup();
+   resolve(result);
+  };
+
+  script.onerror=()=>{
+   cleanup();
+   reject(new Error(
+    "Reddit's feed request was blocked or failed."
+   ));
+  };
+
+  requestUrl.searchParams.set("jsonp",callbackName);
+  script.src=requestUrl.href;
+  timeout=setTimeout(()=>{
+   cleanup();
+   reject(new Error(
+    "Reddit's feed request timed out."
+   ));
+  },15000);
+
+  document.head.appendChild(script);
+ });
+}
+
 async function getSubredditVideos() {
  const url=new URL(
   "https://www.reddit.com/r/"+
@@ -622,18 +661,8 @@ async function getSubredditVideos() {
   url.searchParams.set("after",redditAfter);
  }
 
- const response=await fetch(url,{
-  headers:{"Accept":"application/json"}
- });
-
- if(!response.ok) {
-  throw new Error(
-   "Reddit returned HTTP "+response.status+
-   " while loading r/"+subreddit+"."
-  );
- }
-
- const result=await response.json();
+ // Reddit's public listing does not allow cross-origin fetches from Pages.
+ const result=await getRedditListing(url);
  const listing=result?.data;
 
  if(!Array.isArray(listing?.children)) {
