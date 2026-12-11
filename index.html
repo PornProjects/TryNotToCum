@@ -1,0 +1,129 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Random Video</title>
+<style>
+body {
+  background:#111;
+  color:white;
+  font-family:Arial;
+  text-align:center;
+  padding:20px;
+}
+h1 {color:#ff477e}
+button,input {
+  padding:13px;
+  margin:7px;
+  border:0;
+  border-radius:8px;
+}
+button {
+  background:#ff477e;
+  color:white;
+  cursor:pointer;
+}
+iframe {
+  width:100%;
+  max-width:850px;
+  height:480px;
+  border:0;
+  border-radius:12px;
+}
+</style>
+</head>
+<body>
+
+<h1>🎲 Random Video</h1>
+
+<input id="search" placeholder="Search videos (optional)">
+<br>
+<button onclick="loadVideo()">NEXT VIDEO</button>
+
+<p id="status">Ready!</p>
+<h3 id="title"></h3>
+<div id="player"></div>
+
+<script>
+const API =
+"https://pornapi.sbs/wp-json/video-library/v1";
+
+async function loadVideo() {
+  const status = document.getElementById("status");
+  const player = document.getElementById("player");
+  const title = document.getElementById("title");
+
+  status.textContent = "Finding video...";
+  player.replaceChildren();
+  title.textContent = "";
+
+  try {
+    const params = new URLSearchParams({
+      per_page: "100",
+      orderby: "views",
+      order: "desc"
+    });
+
+    const query =
+      document.getElementById("search").value.trim();
+
+    if (query) params.set("q", query);
+
+    const response = await fetch(
+      `${API}/videos?${params}`
+    );
+
+    if (!response.ok) {
+      throw new Error("API error: " + response.status);
+    }
+
+    const data = await response.json();
+    const videos = data.items || [];
+
+    if (!videos.length) {
+      throw new Error("No videos found");
+    }
+
+    const video =
+      videos[Math.floor(Math.random() * videos.length)];
+
+    title.textContent = video.title || "Random video";
+
+    let embed = video.embed_url;
+
+    if (!embed) {
+      const details = await fetch(
+        `${API}/player/${video.id}`
+      );
+
+      if (!details.ok) {
+        throw new Error("Could not get player");
+      }
+
+      const playerData = await details.json();
+      embed = playerData.embed_url;
+    }
+
+    if (!embed) {
+      throw new Error("Player URL missing");
+    }
+
+    const frame = document.createElement("iframe");
+    frame.src = embed;
+    frame.allow = "fullscreen; picture-in-picture";
+    frame.allowFullscreen = true;
+
+    player.appendChild(frame);
+    status.textContent = "Video loaded!";
+
+  } catch (error) {
+    status.textContent = error.message;
+    console.error(error);
+  }
+}
+</script>
+
+</body>
+</html>
