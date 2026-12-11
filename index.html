@@ -4,90 +4,177 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Challenge Mode</title>
+<title>Random Video Explorer</title>
+
 <style>
-:root{--accent:#36bd83}
-*{box-sizing:border-box}
-body{
- margin:0;padding:20px 12px;background:#101014;
- color:white;font-family:Arial;text-align:center
+:root {
+  --accent:#35c982;
+  --bg:#101014;
+  --panel:#1c1b24;
 }
-h1{color:var(--accent)}
-.panel{
- max-width:750px;margin:18px auto;padding:20px;
- background:#1c1b24;border:1px solid #393641;
- border-radius:16px
+* { box-sizing:border-box; }
+body {
+  margin:0;
+  padding:20px 12px;
+  background:var(--bg);
+  color:white;
+  font-family:Arial,sans-serif;
+  text-align:center;
 }
-button,select,input{
- padding:12px;margin:6px;border:0;border-radius:9px
+h1 { color:var(--accent); }
+.panel {
+  max-width:750px;
+  margin:18px auto;
+  padding:20px;
+  background:var(--panel);
+  border:1px solid #393641;
+  border-radius:16px;
 }
-button{background:var(--accent);font-weight:bold;cursor:pointer}
-.secondary{background:#393641;color:white}
-.danger{background:#a93249;color:white}
-select,input{background:#302e39;color:white}
-.grid{
- display:grid;grid-template-columns:repeat(2,1fr);
- gap:8px;max-width:420px;margin:12px auto
+button,input,select {
+  padding:12px;
+  margin:6px;
+  border:0;
+  border-radius:9px;
+  font-size:15px;
 }
-.choice{
- background:#302e39;padding:15px;border-radius:10px;
- cursor:pointer;border:2px solid transparent
+button {
+  background:var(--accent);
+  color:#111;
+  font-weight:bold;
+  cursor:pointer;
 }
-.choice.selected{border-color:var(--accent)}
-small,.muted{color:#aaa}
-.choice small{display:block;margin-top:5px}
-#challenge,#finish{display:none}
-.clock{font-size:52px;color:var(--accent);font-weight:bold}
-.progress{height:12px;background:#393641;border-radius:20px;overflow:hidden}
-#progress{height:100%;width:0;background:var(--accent)}
-.stats{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:18px}
-.stat{background:#302e39;padding:12px;border-radius:10px;min-width:100px}
-.stat strong{display:block;font-size:20px;color:var(--accent);margin-top:5px}
-#bpm{font-size:46px;color:var(--accent);font-weight:bold}
-#beat{
- width:120px;height:120px;border:5px solid var(--accent);
- border-radius:50%;margin:20px auto;display:flex;
- align-items:center;justify-content:center;
- font-size:35px;color:var(--accent);
+.secondary { background:#393641;color:white; }
+.danger { background:#a93249;color:white; }
+input,select { background:#302e39;color:white; }
+.grid {
+  display:grid;
+  grid-template-columns:repeat(2,1fr);
+  gap:8px;
+  max-width:430px;
+  margin:12px auto;
 }
-.pulse{animation:pulse .18s ease-out}
-@keyframes pulse{
- 50%{transform:scale(1.18);background:#ffffff22}
+.choice {
+  background:#302e39;
+  padding:15px;
+  border-radius:10px;
+  cursor:pointer;
+  border:2px solid transparent;
 }
-#player{max-width:850px;margin:20px auto}
-iframe{width:100%;height:450px;border:0;border-radius:12px}
-@media(max-width:550px){iframe{height:250px}}
+.choice.selected { border-color:var(--accent); }
+.choice small { display:block;color:#bbb;margin-top:5px; }
+.muted { color:#aaa; }
+#challenge,#finish { display:none; }
+.clock {
+  font-size:55px;
+  font-weight:bold;
+  color:var(--accent);
+  font-variant-numeric:tabular-nums;
+  text-shadow:0 0 18px var(--accent);
+}
+.progress {
+  height:13px;
+  background:#393641;
+  border-radius:20px;
+  overflow:hidden;
+  margin:15px 0;
+}
+#progress {
+  height:100%;
+  width:0;
+  background:var(--accent);
+  transition:width .2s linear;
+}
+.stats {
+  display:flex;
+  justify-content:center;
+  gap:10px;
+  flex-wrap:wrap;
+  margin:18px;
+}
+.stat {
+  background:#302e39;
+  padding:13px;
+  border-radius:10px;
+  min-width:105px;
+}
+.stat strong {
+  display:block;
+  font-size:21px;
+  color:var(--accent);
+  margin-top:5px;
+}
+#bpm {
+  font-size:55px;
+  font-weight:900;
+  color:var(--accent);
+  text-shadow:0 0 20px var(--accent);
+}
+#beat {
+  width:145px;
+  height:145px;
+  border:5px solid var(--accent);
+  border-radius:50%;
+  margin:22px auto;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:45px;
+  color:var(--accent);
+  box-shadow:0 0 25px var(--accent);
+}
+#beat.pulse { animation:beatFlash .22s ease-out; }
+@keyframes beatFlash {
+  0% {transform:scale(1);background:transparent}
+  45% {transform:scale(1.25);background:var(--accent);box-shadow:0 0 70px var(--accent)}
+  100% {transform:scale(1);background:transparent}
+}
+#player { max-width:850px;margin:20px auto; }
+iframe {
+  width:100%;
+  height:450px;
+  border:0;
+  border-radius:12px;
+  background:black;
+}
+#status { min-height:24px; }
+input[type=range] { accent-color:var(--accent); }
+@media(max-width:550px) {
+  iframe {height:260px}
+  .clock {font-size:43px}
+}
 </style>
 </head>
+
 <body>
 
 <section id="setup">
-<h1>🎲 CHALLENGE MODE</h1>
+<h1>🎲 RANDOM VIDEO EXPLORER</h1>
 <p class="muted">Configure your session</p>
+
 <div class="panel">
 
-<h3>Session length</h3>
+<h3>Session duration</h3>
 <div class="grid" id="durations">
- <div class="choice selected" data-value="5">5 min</div>
- <div class="choice" data-value="10">10 min</div>
- <div class="choice" data-value="15">15 min</div>
- <div class="choice" data-value="20">20 min</div>
- <div class="choice" data-value="30">30 min</div>
- <div class="choice" data-value="45">45 min</div>
+  <div class="choice selected" data-value="5">5 minutes</div>
+  <div class="choice" data-value="10">10 minutes</div>
+  <div class="choice" data-value="15">15 minutes</div>
+  <div class="choice" data-value="20">20 minutes</div>
+  <div class="choice" data-value="30">30 minutes</div>
+  <div class="choice" data-value="45">45 minutes</div>
 </div>
 
-<h3>Difficulty</h3>
+<h3>Difficulty / Theme</h3>
 <div class="grid" id="levels">
- <div class="choice selected" data-value="easy">🟢 Easy<small>60–84 BPM</small></div>
- <div class="choice" data-value="medium">🟡 Medium<small>85–114 BPM</small></div>
- <div class="choice" data-value="hard">🔴 Hard<small>115–144 BPM</small></div>
- <div class="choice" data-value="ultimate">🟣 Ultimate<small>145–180 BPM</small></div>
+  <div class="choice selected" data-value="easy">🟢 Easy<small>60–84 BPM</small></div>
+  <div class="choice" data-value="medium">🟡 Medium<small>85–114 BPM</small></div>
+  <div class="choice" data-value="hard">🔴 Hard<small>115–144 BPM</small></div>
+  <div class="choice" data-value="ultimate">🟣 Ultimate<small>145–180 BPM</small></div>
 </div>
 
 <h3>Category</h3>
 <select id="category">
- <option value="">Everything</option>
- <option value="trans">Trans</option>
+  <option value="">Everything</option>
+  <option value="trans">Trans</option>
 </select>
 
 <h3>Search</h3>
@@ -96,34 +183,35 @@ iframe{width:100%;height:450px;border:0;border-radius:12px}
 <h3>Metronome volume</h3>
 <input id="volume" type="range" min="0" max="100" value="35">
 
-<p><label><input type="checkbox" id="sound" checked> Sound</label></p>
-<p><label><input type="checkbox" id="visual" checked> Visual pulses</label></p>
-<p><label><input type="checkbox" id="age"> I confirm I am 18+</label></p>
+<p><label><input type="checkbox" id="sound" checked> Enable sound</label></p>
+<p><label><input type="checkbox" id="visual" checked> Enable visual effects</label></p>
+<p><label><input type="checkbox" id="age"> I confirm I am 18 or older</label></p>
 
 <button onclick="start()">START SESSION</button>
 </div>
 </section>
 
 <section id="challenge">
-<h1>CHALLENGE ACTIVE</h1>
+<h1>SESSION ACTIVE</h1>
 <div class="panel">
 
 <p class="muted">TIME REMAINING</p>
 <div class="clock" id="clock">05:00</div>
+
 <div class="progress"><div id="progress"></div></div>
 
 <div class="stats">
- <div class="stat">Elapsed<strong id="elapsed">00:00</strong></div>
- <div class="stat">Videos<strong id="count">0</strong></div>
- <div class="stat">Clip left<strong id="clipLeft">--</strong></div>
+  <div class="stat">Elapsed<strong id="elapsed">00:00</strong></div>
+  <div class="stat">Videos<strong id="count">0</strong></div>
+  <div class="stat">Clip timer<strong id="clipLeft">--</strong></div>
 </div>
 
 <hr style="border-color:#393641">
 
-<p class="muted">METRONOME</p>
+<h3>METRONOME</h3>
 <div id="bpm">-- BPM</div>
 <div id="beat">♪</div>
-<p id="beatInfo" class="muted">Waiting...</p>
+<p id="beatInfo" class="muted">Waiting for audio...</p>
 
 <button class="secondary" onclick="toggleSound()" id="soundButton">🔊 SOUND ON</button>
 
@@ -131,7 +219,7 @@ iframe{width:100%;height:450px;border:0;border-radius:12px}
 
 <h3 id="videoTitle">Loading...</h3>
 <div id="player"></div>
-<p id="status" class="muted">Loading video...</p>
+<p id="status" class="muted">Ready</p>
 
 <button class="secondary" onclick="pause()" id="pauseButton">PAUSE</button>
 <button class="secondary" onclick="resume()" id="resumeButton" hidden>RESUME</button>
@@ -150,360 +238,407 @@ iframe{width:100%;height:450px;border:0;border-radius:12px}
 </section>
 
 <script>
-const API="https://pornapi.sbs/wp-json/video-library/v1";
 
-const levels={
- easy:{min:60,max:84,color:"#36bd83"},
- medium:{min:85,max:114,color:"#e5ac39"},
- hard:{min:115,max:144,color:"#f05252"},
- ultimate:{min:145,max:180,color:"#a855f7"}
+// API
+const API = "https://pornapi.sbs/wp-json/video-library/v1";
+
+// Configuration
+const LEVELS = {
+  easy:{min:60,max:84,color:"#36bd83"},
+  medium:{min:85,max:114,color:"#e5ac39"},
+  hard:{min:115,max:144,color:"#f05252"},
+  ultimate:{min:145,max:180,color:"#a855f7"}
 };
 
-let duration=5,difficulty="easy";
-let total=300,remaining=300,count=0;
-let running=false,paused=false,busy=false;
-let audio=null,beatTimer=null,sessionTimer=null;
-let clipTimer=null,displayTimer=null;
-let clipDeadline=0,beatCount=0,bpm=70;
-let soundOn=true,visualOn=true,videoGeneration=0;
+// State
+let duration=5;
+let difficulty="easy";
+let total=300;
+let remaining=300;
+let deadline=0;
+let count=0;
+let running=false;
+let paused=false;
+let busy=false;
+let audio=null;
+let beatTimer=null;
+let sessionTimer=null;
+let clipTimer=null;
+let beatNumber=0;
+let bpm=70;
+let soundOn=true;
+let visualOn=true;
+let videoGeneration=0;
 
-function accent(){
- document.documentElement.style.setProperty(
-  "--accent",levels[difficulty].color
- );
+// Helpers
+function randomInt(min,max) {
+  return Math.floor(Math.random()*(max-min+1))+min;
 }
 
+function randomBpm() {
+  const level=LEVELS[difficulty];
+  return randomInt(level.min,level.max);
+}
+
+function format(seconds) {
+  const mins=Math.floor(seconds/60);
+  const secs=seconds%60;
+  return String(mins).padStart(2,"0")+":"+String(secs).padStart(2,"0");
+}
+
+// Setup selectors
 document.querySelectorAll("#durations .choice").forEach(el=>{
- el.onclick=()=>{
-  document.querySelectorAll("#durations .choice").forEach(x=>x.classList.remove("selected"));
-  el.classList.add("selected");
-  duration=Number(el.dataset.value);
- };
+  el.onclick=()=>{
+    document.querySelectorAll("#durations .choice").forEach(x=>x.classList.remove("selected"));
+    el.classList.add("selected");
+    duration=Number(el.dataset.value);
+  };
 });
 
 document.querySelectorAll("#levels .choice").forEach(el=>{
- el.onclick=()=>{
-  document.querySelectorAll("#levels .choice").forEach(x=>x.classList.remove("selected"));
-  el.classList.add("selected");
-  difficulty=el.dataset.value;
-  accent();
- };
+  el.onclick=()=>{
+    document.querySelectorAll("#levels .choice").forEach(x=>x.classList.remove("selected"));
+    el.classList.add("selected");
+    difficulty=el.dataset.value;
+    updateColor();
+  };
 });
 
-function rand(min,max){
- return Math.floor(Math.random()*(max-min+1))+min;
+// Colors
+function updateColor() {
+  document.documentElement.style.setProperty("--accent",LEVELS[difficulty].color);
 }
 
-function randomBpm(){
- const l=levels[difficulty];
- return rand(l.min,l.max);
+// Audio
+async function initializeAudio() {
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC) throw new Error("Web Audio is not supported.");
+  if(!audio) audio=new AC();
+  if(audio.state!=="running") await audio.resume();
+  if(audio.state!=="running") throw new Error("Browser blocked audio.");
 }
 
-function format(s){
- return String(Math.floor(s/60)).padStart(2,"0")+":"+
- String(s%60).padStart(2,"0");
+function playBeep() {
+  if(!soundOn||!audio||audio.state!=="running") return;
+
+  const oscillator=audio.createOscillator();
+  const gain=audio.createGain();
+  const now=audio.currentTime;
+
+  oscillator.type="sine";
+  oscillator.frequency.value=beatNumber%4===0?1100:750;
+
+  const volume=Number(document.getElementById("volume").value)/100;
+
+  gain.gain.setValueAtTime(Math.max(.0001,volume*.2),now);
+  gain.gain.exponentialRampToValueAtTime(.0001,now+.12);
+
+  oscillator.connect(gain);
+  gain.connect(audio.destination);
+  oscillator.start(now);
+  oscillator.stop(now+.13);
 }
 
-async function api(params){
- const url=new URL(API+"/videos");
- Object.entries(params).forEach(([k,v])=>url.searchParams.set(k,v));
- const r=await fetch(url);
- if(!r.ok)throw Error("API error "+r.status);
- return r.json();
-}
+// Metronome
+function scheduleBeat() {
+  if(!running||paused) return;
 
-// AUDIO
+  if(beatNumber>0&&beatNumber%4===0) bpm=randomBpm();
 
-async function initAudio(){
- const AC=window.AudioContext||window.webkitAudioContext;
- if(!AC)throw Error("Audio not supported");
- if(!audio)audio=new AC();
- if(audio.state!=="running")await audio.resume();
-}
+  document.getElementById("bpm").textContent=bpm+" BPM";
+  document.getElementById("beatInfo").textContent="Beat "+(beatNumber%4+1)+" / 4";
 
-function tickSound(){
- if(!soundOn||!audio||audio.state!=="running")return;
-
- const osc=audio.createOscillator();
- const gain=audio.createGain();
- const now=audio.currentTime;
-
- osc.type="sine";
- osc.frequency.value=beatCount%4===0?1050:700;
-
- const vol=Number(document.getElementById("volume").value)/100;
- gain.gain.setValueAtTime(Math.max(.0001,vol*.16),now);
- gain.gain.exponentialRampToValueAtTime(.0001,now+.09);
-
- osc.connect(gain);
- gain.connect(audio.destination);
- osc.start(now);
- osc.stop(now+.1);
-}
-
-function scheduleBeat(){
- if(!running||paused)return;
-
- if(beatCount>0&&beatCount%4===0)bpm=randomBpm();
-
- document.getElementById("bpm").textContent=bpm+" BPM";
- document.getElementById("beatInfo").textContent=
-  "Beat "+(beatCount%4+1)+" of 4";
-
- if(visualOn){
-  const el=document.getElementById("beat");
-  el.textContent=beatCount%4===0?"●":"♪";
-  el.classList.remove("pulse");
-  void el.offsetWidth;
-  el.classList.add("pulse");
- }
-
- tickSound();
- beatCount++;
-
- beatTimer=setTimeout(scheduleBeat,60000/bpm);
-}
-
-function startBeat(){
- clearTimeout(beatTimer);
- beatCount=0;
- bpm=randomBpm();
- scheduleBeat();
-}
-
-// VIDEO
-
-async function loadVideo(){
- if(!running||paused||busy)return;
- busy=true;
-
- const generation=++videoGeneration;
- clearTimeout(clipTimer);
-
- const player=document.getElementById("player");
- document.getElementById("status").textContent="Finding video...";
- player.replaceChildren();
-
- try{
-  const params={
-   per_page:100,
-   page:1,
-   orderby:"views",
-   order:"desc"
-  };
-
-  const q=document.getElementById("search").value.trim();
-  const tag=document.getElementById("category").value;
-
-  if(q.length>=2)params.q=q;
-  if(tag)params.tag=tag;
-
-  const first=await api(params);
-  if(!running||paused||generation!==videoGeneration)return;
-
-  const pages=Math.max(1,Number(first.pagination?.total_pages||1));
-  const page=rand(1,pages);
-
-  let data=first;
-  if(page!==1){
-   params.page=page;
-   data=await api(params);
+  if(visualOn) {
+    const el=document.getElementById("beat");
+    el.textContent=beatNumber%4===0?"●":"♪";
+    el.classList.remove("pulse");
+    void el.offsetWidth;
+    el.classList.add("pulse");
   }
 
-  if(!running||paused||generation!==videoGeneration)return;
+  playBeep();
+  beatNumber++;
 
-  const videos=data.items||[];
-  if(!videos.length)throw Error("No videos found");
+  beatTimer=setTimeout(scheduleBeat,60000/bpm);
+}
 
-  const video=videos[rand(0,videos.length-1)];
-  if(!video.embed_url)throw Error("Missing embed URL");
+function startMetronome() {
+  clearTimeout(beatTimer);
+  beatNumber=0;
+  bpm=randomBpm();
+  scheduleBeat();
+}
 
-  const embed=new URL(video.embed_url);
-  if(embed.protocol!=="https:")throw Error("Invalid embed URL");
+function stopMetronome() {
+  clearTimeout(beatTimer);
+}
 
-  const frame=document.createElement("iframe");
-  frame.src=embed.href;
-  frame.allow="autoplay; fullscreen; picture-in-picture";
-  frame.allowFullscreen=true;
-  frame.loading="eager";
+// API
+async function getVideos(params) {
+  const url=new URL(API+"/videos");
 
-  document.getElementById("videoTitle").textContent=video.title||"Video";
-  player.appendChild(frame);
+  Object.entries(params).forEach(([key,value])=>{
+    url.searchParams.set(key,value);
+  });
 
-  count++;
-  document.getElementById("count").textContent=count;
+  const response=await fetch(url);
+  if(!response.ok) throw new Error("API error "+response.status);
 
-  const clip=rand(15,30);
-  clipDeadline=Date.now()+clip*1000;
+  return response.json();
+}
 
-  document.getElementById("status").textContent="New video loaded";
-  document.getElementById("clipLeft").textContent=clip+"s";
+// Video loading
+async function loadVideo() {
+  if(!running||paused||busy) return;
 
-  // Automatically switch videos.
-  clipTimer=setTimeout(()=>{
-   if(running&&!paused)loadVideo();
-  },clip*1000);
+  busy=true;
+  clearTimeout(clipTimer);
 
- }catch(e){
-  console.error(e);
-  document.getElementById("status").textContent=e.message+" · Retrying in 5 seconds";
-  if(running&&!paused){
-   clipTimer=setTimeout(loadVideo,5000);
+  const generation=++videoGeneration;
+  const player=document.getElementById("player");
+
+  player.replaceChildren();
+  document.getElementById("status").textContent="Finding video...";
+
+  try {
+    const params={
+      per_page:100,
+      page:1,
+      orderby:"views",
+      order:"desc"
+    };
+
+    const search=document.getElementById("search").value.trim();
+    const category=document.getElementById("category").value;
+
+    if(search.length>=2) params.q=search;
+    if(category) params.tag=category;
+
+    const first=await getVideos(params);
+
+    if(!running||paused||generation!==videoGeneration) return;
+
+    const pages=Math.max(1,Number(first.pagination?.total_pages||1));
+    const page=randomInt(1,pages);
+
+    let data=first;
+
+    if(page!==1) {
+      params.page=page;
+      data=await getVideos(params);
+    }
+
+    if(!running||paused||generation!==videoGeneration) return;
+
+    const videos=data.items||[];
+    if(!videos.length) throw new Error("No videos found.");
+
+    const video=videos[randomInt(0,videos.length-1)];
+
+    if(!video.embed_url) throw new Error("Missing embed URL.");
+
+    const embed=new URL(video.embed_url);
+
+    if(embed.protocol!=="https:") throw new Error("Invalid embed URL.");
+
+    const frame=document.createElement("iframe");
+    frame.src=embed.href;
+    frame.allow="autoplay; fullscreen; picture-in-picture";
+    frame.allowFullscreen=true;
+
+    document.getElementById("videoTitle").textContent=video.title||"Random video";
+    player.appendChild(frame);
+
+    count++;
+    document.getElementById("count").textContent=count;
+
+    document.getElementById("status").textContent="Video loaded.";
+
+    const clipLength=randomInt(15,30);
+
+    document.getElementById("clipLeft").textContent=clipLength+"s";
+
+    clipTimer=setTimeout(loadVideo,clipLength*1000);
+
+  } catch(error) {
+    console.error(error);
+
+    document.getElementById("status").textContent=
+      error.message+" · Retrying in 5 seconds.";
+
+    if(running&&!paused) {
+      clipTimer=setTimeout(loadVideo,5000);
+    }
+
+  } finally {
+    busy=false;
   }
- }finally{
+}
+
+// Timer
+function renderTimer() {
+  if(!running||paused) return;
+
+  remaining=Math.max(0,Math.ceil((deadline-Date.now())/1000));
+
+  document.getElementById("clock").textContent=format(remaining);
+  document.getElementById("elapsed").textContent=format(total-remaining);
+
+  document.getElementById("progress").style.width=
+    ((total-remaining)/total*100)+"%";
+
+  if(remaining<=0) finish(true);
+}
+
+// Start
+async function start() {
+  if(!document.getElementById("age").checked) {
+    alert("Please confirm you are 18 or older.");
+    return;
+  }
+
+  try {
+    await initializeAudio();
+  } catch(error) {
+    alert(error.message);
+    return;
+  }
+
+  total=duration*60;
+  remaining=total;
+  deadline=Date.now()+total*1000;
+
+  count=0;
+  running=true;
+  paused=false;
   busy=false;
- }
+
+  soundOn=document.getElementById("sound").checked;
+  visualOn=document.getElementById("visual").checked;
+
+  updateColor();
+
+  document.getElementById("setup").style.display="none";
+  document.getElementById("challenge").style.display="block";
+  document.getElementById("finish").style.display="none";
+
+  document.getElementById("count").textContent="0";
+  document.getElementById("pauseButton").hidden=false;
+  document.getElementById("resumeButton").hidden=true;
+
+  renderTimer();
+  startMetronome();
+
+  clearInterval(sessionTimer);
+  sessionTimer=setInterval(renderTimer,200);
+
+  loadVideo();
 }
 
-// TIMER
-
-function update(){
- if(!running||paused)return;
- remaining--;
- if(remaining<=0){
-  remaining=0;
-  finish(true);
-  return;
- }
- render();
+// Sound toggle
+function toggleSound() {
+  soundOn=!soundOn;
+  document.getElementById("soundButton").textContent=
+    soundOn?"🔊 SOUND ON":"🔇 SOUND OFF";
 }
 
-function render(){
- document.getElementById("clock").textContent=format(remaining);
- document.getElementById("elapsed").textContent=format(total-remaining);
- document.getElementById("progress").style.width=
-  ((total-remaining)/total*100)+"%";
+// Pause
+function pause() {
+  if(!running||paused) return;
 
- document.getElementById("clipLeft").textContent=
-  clipDeadline?Math.max(0,Math.ceil((clipDeadline-Date.now())/1000))+"s":"--";
+  renderTimer();
+  if(!running) return;
+
+  paused=true;
+
+  clearInterval(sessionTimer);
+  clearTimeout(clipTimer);
+  stopMetronome();
+
+  videoGeneration++;
+  busy=false;
+
+  document.getElementById("player").replaceChildren();
+
+  if(audio&&audio.state==="running") audio.suspend();
+
+  document.getElementById("pauseButton").hidden=true;
+  document.getElementById("resumeButton").hidden=false;
+  document.getElementById("status").textContent="Paused.";
 }
 
-// START
+// Resume
+async function resume() {
+  if(!running||!paused) return;
 
-async function start(){
- if(!document.getElementById("age").checked){
-  alert("Please confirm you are 18 or older.");
-  return;
- }
+  try {
+    if(audio&&audio.state!=="running") await audio.resume();
+  } catch(error) {
+    alert("Could not resume audio.");
+    return;
+  }
 
- try{await initAudio();}
- catch(e){alert(e.message);return;}
+  paused=false;
+  deadline=Date.now()+remaining*1000;
 
- total=duration*60;
- remaining=total;
- count=0;
- busy=false;
- running=true;
- paused=false;
+  document.getElementById("pauseButton").hidden=false;
+  document.getElementById("resumeButton").hidden=true;
 
- soundOn=document.getElementById("sound").checked;
- visualOn=document.getElementById("visual").checked;
+  startMetronome();
 
- document.getElementById("setup").style.display="none";
- document.getElementById("challenge").style.display="block";
- document.getElementById("finish").style.display="none";
-
- document.getElementById("count").textContent="0";
- document.getElementById("pauseButton").hidden=false;
- document.getElementById("resumeButton").hidden=true;
-
- accent();
- render();
- startBeat();
-
- sessionTimer=setInterval(update,1000);
- displayTimer=setInterval(render,250);
-
- loadVideo();
+  sessionTimer=setInterval(renderTimer,200);
+  loadVideo();
 }
 
-// PAUSE
+// Finish
+function finish(completed) {
+  running=false;
+  paused=false;
+  videoGeneration++;
 
-function pause(){
- if(!running||paused)return;
- paused=true;
+  clearInterval(sessionTimer);
+  clearTimeout(clipTimer);
+  stopMetronome();
 
- clearInterval(sessionTimer);
- clearInterval(displayTimer);
- clearTimeout(clipTimer);
- clearTimeout(beatTimer);
+  document.getElementById("player").replaceChildren();
 
- videoGeneration++;
- busy=false;
+  if(audio&&audio.state==="running") audio.suspend();
 
- document.getElementById("player").replaceChildren();
- document.getElementById("status").textContent="Paused";
+  document.getElementById("challenge").style.display="none";
+  document.getElementById("finish").style.display="block";
 
- if(audio&&audio.state==="running")audio.suspend();
+  document.getElementById("finishTitle").textContent=
+    completed?"Session completed!":"Session ended.";
 
- document.getElementById("pauseButton").hidden=true;
- document.getElementById("resumeButton").hidden=false;
+  document.getElementById("finishStats").textContent=
+    format(total-remaining)+" elapsed · "+count+" videos viewed.";
 }
 
-async function resume(){
- if(!running||!paused)return;
-
- if(audio&&audio.state==="suspended")await audio.resume();
-
- paused=false;
- document.getElementById("pauseButton").hidden=false;
- document.getElementById("resumeButton").hidden=true;
-
- startBeat();
- sessionTimer=setInterval(update,1000);
- displayTimer=setInterval(render,250);
- loadVideo();
+function end() {
+  if(confirm("End session?")) {
+    renderTimer();
+    if(running) finish(false);
+  }
 }
 
-function toggleSound(){
- soundOn=!soundOn;
- document.getElementById("soundButton").textContent=
-  soundOn?"🔊 SOUND ON":"🔇 SOUND OFF";
+// Reset
+function reset() {
+  running=false;
+  paused=false;
+  busy=false;
+  videoGeneration++;
+
+  clearInterval(sessionTimer);
+  clearTimeout(clipTimer);
+  clearTimeout(beatTimer);
+
+  document.getElementById("player").replaceChildren();
+
+  document.getElementById("finish").style.display="none";
+  document.getElementById("challenge").style.display="none";
+  document.getElementById("setup").style.display="block";
 }
 
-// FINISH
-
-function finish(completed){
- running=false;
- paused=false;
- videoGeneration++;
-
- clearInterval(sessionTimer);
- clearInterval(displayTimer);
- clearTimeout(clipTimer);
- clearTimeout(beatTimer);
-
- document.getElementById("player").replaceChildren();
- if(audio&&audio.state==="running")audio.suspend();
-
- document.getElementById("challenge").style.display="none";
- document.getElementById("finish").style.display="block";
-
- document.getElementById("finishTitle").textContent=
-  completed?"Session completed!":"Session ended.";
-
- document.getElementById("finishStats").textContent=
-  format(total-remaining)+" elapsed · "+count+" videos viewed";
-}
-
-function end(){
- if(confirm("End this session?"))finish(false);
-}
-
-function reset(){
- clearInterval(sessionTimer);
- clearInterval(displayTimer);
- clearTimeout(clipTimer);
- clearTimeout(beatTimer);
- running=false;
- paused=false;
- busy=false;
-
- document.getElementById("finish").style.display="none";
- document.getElementById("challenge").style.display="none";
- document.getElementById("setup").style.display="block";
- document.getElementById("player").replaceChildren();
-}
 </script>
 </body>
 </html>
