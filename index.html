@@ -5,835 +5,505 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Challenge Mode</title>
-
 <style>
-:root {
-  --accent: #ff477e;
-  --bg: #101014;
-  --panel: #1c1b24;
-  --muted: #aaa;
+:root{--accent:#36bd83}
+*{box-sizing:border-box}
+body{
+ margin:0;padding:20px 12px;background:#101014;
+ color:white;font-family:Arial;text-align:center
 }
-
-* { box-sizing: border-box; }
-
-body {
-  background: var(--bg);
-  color: white;
-  font-family: Arial, sans-serif;
-  text-align: center;
-  padding: 22px 12px;
-  margin: 0;
+h1{color:var(--accent)}
+.panel{
+ max-width:750px;margin:18px auto;padding:20px;
+ background:#1c1b24;border:1px solid #393641;
+ border-radius:16px
 }
-
-h1 {
-  color: var(--accent);
-  font-size: 30px;
+button,select,input{
+ padding:12px;margin:6px;border:0;border-radius:9px
 }
-
-h2 { margin-top: 10px; }
-
-.panel {
-  background: var(--panel);
-  border: 1px solid #33313d;
-  border-radius: 15px;
-  padding: 20px;
-  max-width: 650px;
-  margin: 18px auto;
+button{background:var(--accent);font-weight:bold;cursor:pointer}
+.secondary{background:#393641;color:white}
+.danger{background:#a93249;color:white}
+select,input{background:#302e39;color:white}
+.grid{
+ display:grid;grid-template-columns:repeat(2,1fr);
+ gap:8px;max-width:420px;margin:12px auto
 }
-
-input, select, button {
-  padding: 13px;
-  margin: 6px;
-  border: 0;
-  border-radius: 9px;
-  font-size: 15px;
+.choice{
+ background:#302e39;padding:15px;border-radius:10px;
+ cursor:pointer;border:2px solid transparent
 }
-
-input, select {
-  background: #302e39;
-  color: white;
-  width: min(90%, 350px);
+.choice.selected{border-color:var(--accent)}
+small,.muted{color:#aaa}
+.choice small{display:block;margin-top:5px}
+#challenge,#finish{display:none}
+.clock{font-size:52px;color:var(--accent);font-weight:bold}
+.progress{height:12px;background:#393641;border-radius:20px;overflow:hidden}
+#progress{height:100%;width:0;background:var(--accent)}
+.stats{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:18px}
+.stat{background:#302e39;padding:12px;border-radius:10px;min-width:100px}
+.stat strong{display:block;font-size:20px;color:var(--accent);margin-top:5px}
+#bpm{font-size:46px;color:var(--accent);font-weight:bold}
+#beat{
+ width:120px;height:120px;border:5px solid var(--accent);
+ border-radius:50%;margin:20px auto;display:flex;
+ align-items:center;justify-content:center;
+ font-size:35px;color:var(--accent);
 }
-
-button {
-  background: var(--accent);
-  color: white;
-  font-weight: bold;
-  cursor: pointer;
+.pulse{animation:pulse .18s ease-out}
+@keyframes pulse{
+ 50%{transform:scale(1.18);background:#ffffff22}
 }
-
-button:disabled {
-  opacity: .5;
-  cursor: wait;
-}
-
-.secondary {
-  background: #383541;
-}
-
-.danger {
-  background: #a93249;
-}
-
-.option-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
-  max-width: 400px;
-  margin: 10px auto;
-}
-
-.option {
-  background: #302e39;
-  border: 2px solid transparent;
-  border-radius: 10px;
-  padding: 15px 8px;
-  cursor: pointer;
-}
-
-.option.selected {
-  border-color: var(--accent);
-  background: #392632;
-}
-
-.option small {
-  display: block;
-  color: #bbb;
-  margin-top: 5px;
-}
-
-.muted { color: var(--muted); }
-
-#challenge {
-  display: none;
-}
-
-#player {
-  max-width: 850px;
-  margin: 20px auto;
-}
-
-iframe {
-  width: 100%;
-  height: 480px;
-  border: 0;
-  border-radius: 12px;
-  background: black;
-}
-
-.progress-bg {
-  height: 13px;
-  background: #383541;
-  border-radius: 20px;
-  overflow: hidden;
-  margin: 15px 0;
-}
-
-#progress {
-  height: 100%;
-  width: 0%;
-  background: var(--accent);
-  transition: width .5s linear;
-}
-
-.clock {
-  font-size: 52px;
-  font-weight: bold;
-  color: var(--accent);
-  font-variant-numeric: tabular-nums;
-}
-
-.stat-row {
-  display: flex;
-  justify-content: space-around;
-  flex-wrap: wrap;
-  gap: 15px;
-  margin: 18px 0;
-}
-
-.stat {
-  background: #302e39;
-  border-radius: 10px;
-  padding: 13px;
-  min-width: 110px;
-}
-
-.stat strong {
-  display: block;
-  font-size: 19px;
-  margin-top: 5px;
-}
-
-#status {
-  color: #bbb;
-  min-height: 24px;
-}
-
-#finish {
-  display: none;
-}
-
-@media(max-width:600px) {
-  iframe { height: 260px; }
-  .clock { font-size: 42px; }
-}
+#player{max-width:850px;margin:20px auto}
+iframe{width:100%;height:450px;border:0;border-radius:12px}
+@media(max-width:550px){iframe{height:250px}}
 </style>
 </head>
-
 <body>
 
-<!-- SETUP -->
-
 <section id="setup">
-
 <h1>🎲 CHALLENGE MODE</h1>
 <p class="muted">Configure your session</p>
-
 <div class="panel">
 
-<h3>Session duration</h3>
-
-<div class="option-grid" id="durations">
-  <div class="option selected" data-value="5">
-    5 minutes
-  </div>
-  <div class="option" data-value="10">
-    10 minutes
-  </div>
-  <div class="option" data-value="20">
-    20 minutes
-  </div>
-  <div class="option" data-value="30">
-    30 minutes
-  </div>
+<h3>Session length</h3>
+<div class="grid" id="durations">
+ <div class="choice selected" data-value="5">5 min</div>
+ <div class="choice" data-value="10">10 min</div>
+ <div class="choice" data-value="15">15 min</div>
+ <div class="choice" data-value="20">20 min</div>
+ <div class="choice" data-value="30">30 min</div>
+ <div class="choice" data-value="45">45 min</div>
 </div>
 
 <h3>Difficulty</h3>
-
-<div class="option-grid" id="difficulties">
-
-  <div class="option selected"
-       data-value="easy"
-       data-color="#36bd83">
-    Easy
-    <small>60-second video intervals</small>
-  </div>
-
-  <div class="option"
-       data-value="medium"
-       data-color="#e5ac39">
-    Medium
-    <small>45-second intervals</small>
-  </div>
-
-  <div class="option"
-       data-value="hard"
-       data-color="#f07849">
-    Hard
-    <small>30-second intervals</small>
-  </div>
-
-  <div class="option"
-       data-value="extreme"
-       data-color="#ff477e">
-    Extreme
-    <small>20-second intervals</small>
-  </div>
-
+<div class="grid" id="levels">
+ <div class="choice selected" data-value="easy">🟢 Easy<small>60–84 BPM</small></div>
+ <div class="choice" data-value="medium">🟡 Medium<small>85–114 BPM</small></div>
+ <div class="choice" data-value="hard">🔴 Hard<small>115–144 BPM</small></div>
+ <div class="choice" data-value="ultimate">🟣 Ultimate<small>145–180 BPM</small></div>
 </div>
 
-<h3>Video category</h3>
-
+<h3>Category</h3>
 <select id="category">
-  <option value="">Everything</option>
-  <option value="trans">Trans</option>
+ <option value="">Everything</option>
+ <option value="trans">Trans</option>
 </select>
 
-<h3>Optional search</h3>
+<h3>Search</h3>
+<input id="search" placeholder="Optional title search">
 
-<input id="search" placeholder="Search video titles">
+<h3>Metronome volume</h3>
+<input id="volume" type="range" min="0" max="100" value="35">
 
-<p>
-  <label>
-    <input type="checkbox" id="age" style="width:auto">
-    I confirm I am 18 or older.
-  </label>
-</p>
+<p><label><input type="checkbox" id="sound" checked> Sound</label></p>
+<p><label><input type="checkbox" id="visual" checked> Visual pulses</label></p>
+<p><label><input type="checkbox" id="age"> I confirm I am 18+</label></p>
 
-<button onclick="startChallenge()">
-  START CHALLENGE
-</button>
-
-<p class="muted">
-  Video rotation is automatic after starting.
-</p>
-
+<button onclick="start()">START SESSION</button>
 </div>
 </section>
-
-
-<!-- CHALLENGE -->
 
 <section id="challenge">
-
 <h1>CHALLENGE ACTIVE</h1>
-
 <div class="panel">
 
-  <p class="muted">TIME REMAINING</p>
+<p class="muted">TIME REMAINING</p>
+<div class="clock" id="clock">05:00</div>
+<div class="progress"><div id="progress"></div></div>
 
-  <div class="clock" id="clock">05:00</div>
+<div class="stats">
+ <div class="stat">Elapsed<strong id="elapsed">00:00</strong></div>
+ <div class="stat">Videos<strong id="count">0</strong></div>
+ <div class="stat">Clip left<strong id="clipLeft">--</strong></div>
+</div>
 
-  <div class="progress-bg">
-    <div id="progress"></div>
-  </div>
+<hr style="border-color:#393641">
 
-  <div class="stat-row">
+<p class="muted">METRONOME</p>
+<div id="bpm">-- BPM</div>
+<div id="beat">♪</div>
+<p id="beatInfo" class="muted">Waiting...</p>
 
-    <div class="stat">
-      <span class="muted">Elapsed</span>
-      <strong id="elapsed">00:00</strong>
-    </div>
+<button class="secondary" onclick="toggleSound()" id="soundButton">🔊 SOUND ON</button>
 
-    <div class="stat">
-      <span class="muted">Videos</span>
-      <strong id="videoCount">0</strong>
-    </div>
+<hr style="border-color:#393641">
 
-    <div class="stat">
-      <span class="muted">Difficulty</span>
-      <strong id="difficultyLabel">Easy</strong>
-    </div>
+<h3 id="videoTitle">Loading...</h3>
+<div id="player"></div>
+<p id="status" class="muted">Loading video...</p>
 
-  </div>
-
-  <p id="status">Loading...</p>
-
-  <h3 id="title"></h3>
-
-  <div id="player"></div>
-
-  <p class="muted" id="rotation">
-    Automatic video rotation enabled
-  </p>
-
-  <button class="secondary" id="pause"
-          onclick="pauseChallenge()">
-    PAUSE
-  </button>
-
-  <button class="secondary" id="resume"
-          onclick="resumeChallenge()"
-          style="display:none">
-    RESUME
-  </button>
-
-  <button class="danger" onclick="endChallenge()">
-    END SESSION
-  </button>
+<button class="secondary" onclick="pause()" id="pauseButton">PAUSE</button>
+<button class="secondary" onclick="resume()" id="resumeButton" hidden>RESUME</button>
+<button class="danger" onclick="end()">END SESSION</button>
 
 </div>
 </section>
-
-
-<!-- FINISH -->
 
 <section id="finish">
-
 <div class="panel">
-
 <h1>SESSION COMPLETE</h1>
-
-<h2 id="finishMessage">Well done!</h2>
-
+<h2 id="finishTitle"></h2>
 <p id="finishStats"></p>
-
-<button onclick="resetChallenge()">
-  NEW SESSION
-</button>
-
+<button onclick="reset()">NEW SESSION</button>
 </div>
-
 </section>
 
-
 <script>
+const API="https://pornapi.sbs/wp-json/video-library/v1";
 
-// =================================
-// CONFIGURATION
-// =================================
-
-const API =
-"https://pornapi.sbs/wp-json/video-library/v1";
-
-const DIFFICULTIES = {
-  easy: {
-    color: "#36bd83",
-    interval: 60,
-    label: "Easy"
-  },
-  medium: {
-    color: "#e5ac39",
-    interval: 45,
-    label: "Medium"
-  },
-  hard: {
-    color: "#f07849",
-    interval: 30,
-    label: "Hard"
-  },
-  extreme: {
-    color: "#ff477e",
-    interval: 20,
-    label: "Extreme"
-  }
+const levels={
+ easy:{min:60,max:84,color:"#36bd83"},
+ medium:{min:85,max:114,color:"#e5ac39"},
+ hard:{min:115,max:144,color:"#f05252"},
+ ultimate:{min:145,max:180,color:"#a855f7"}
 };
 
+let duration=5,difficulty="easy";
+let total=300,remaining=300,count=0;
+let running=false,paused=false,busy=false;
+let audio=null,beatTimer=null,sessionTimer=null;
+let clipTimer=null,displayTimer=null;
+let clipDeadline=0,beatCount=0,bpm=70;
+let soundOn=true,visualOn=true,videoGeneration=0;
 
-// =================================
-// STATE
-// =================================
+function accent(){
+ document.documentElement.style.setProperty(
+  "--accent",levels[difficulty].color
+ );
+}
 
-let duration = 5;
-let difficulty = "easy";
-
-let totalSeconds = 300;
-let remainingSeconds = 300;
-
-let videosPlayed = 0;
-let totalPages = 1;
-
-let running = false;
-let paused = false;
-let busy = false;
-
-let timerInterval = null;
-let rotationTimeout = null;
-
-
-// =================================
-// SETUP SELECTIONS
-// =================================
-
-document.querySelectorAll(
-  "#durations .option"
-).forEach(option => {
-
-  option.onclick = () => {
-
-    document.querySelectorAll(
-      "#durations .option"
-    ).forEach(x => x.classList.remove("selected"));
-
-    option.classList.add("selected");
-
-    duration = Number(option.dataset.value);
-  };
-
+document.querySelectorAll("#durations .choice").forEach(el=>{
+ el.onclick=()=>{
+  document.querySelectorAll("#durations .choice").forEach(x=>x.classList.remove("selected"));
+  el.classList.add("selected");
+  duration=Number(el.dataset.value);
+ };
 });
 
-
-document.querySelectorAll(
-  "#difficulties .option"
-).forEach(option => {
-
-  option.onclick = () => {
-
-    document.querySelectorAll(
-      "#difficulties .option"
-    ).forEach(x => x.classList.remove("selected"));
-
-    option.classList.add("selected");
-
-    difficulty = option.dataset.value;
-
-    document.documentElement.style.setProperty(
-      "--accent",
-      DIFFICULTIES[difficulty].color
-    );
-  };
-
+document.querySelectorAll("#levels .choice").forEach(el=>{
+ el.onclick=()=>{
+  document.querySelectorAll("#levels .choice").forEach(x=>x.classList.remove("selected"));
+  el.classList.add("selected");
+  difficulty=el.dataset.value;
+  accent();
+ };
 });
 
+function rand(min,max){
+ return Math.floor(Math.random()*(max-min+1))+min;
+}
 
-// =================================
-// API
-// =================================
+function randomBpm(){
+ const l=levels[difficulty];
+ return rand(l.min,l.max);
+}
 
-async function getVideos(params) {
+function format(s){
+ return String(Math.floor(s/60)).padStart(2,"0")+":"+
+ String(s%60).padStart(2,"0");
+}
 
-  const url = new URL(API + "/videos");
+async function api(params){
+ const url=new URL(API+"/videos");
+ Object.entries(params).forEach(([k,v])=>url.searchParams.set(k,v));
+ const r=await fetch(url);
+ if(!r.ok)throw Error("API error "+r.status);
+ return r.json();
+}
 
-  Object.entries(params).forEach(
-    ([key, value]) => {
-      url.searchParams.set(key, value);
-    }
-  );
+// AUDIO
 
-  const response = await fetch(url);
+async function initAudio(){
+ const AC=window.AudioContext||window.webkitAudioContext;
+ if(!AC)throw Error("Audio not supported");
+ if(!audio)audio=new AC();
+ if(audio.state!=="running")await audio.resume();
+}
 
-  if (!response.ok) {
-    throw new Error(
-      "API error: " + response.status
-    );
+function tickSound(){
+ if(!soundOn||!audio||audio.state!=="running")return;
+
+ const osc=audio.createOscillator();
+ const gain=audio.createGain();
+ const now=audio.currentTime;
+
+ osc.type="sine";
+ osc.frequency.value=beatCount%4===0?1050:700;
+
+ const vol=Number(document.getElementById("volume").value)/100;
+ gain.gain.setValueAtTime(Math.max(.0001,vol*.16),now);
+ gain.gain.exponentialRampToValueAtTime(.0001,now+.09);
+
+ osc.connect(gain);
+ gain.connect(audio.destination);
+ osc.start(now);
+ osc.stop(now+.1);
+}
+
+function scheduleBeat(){
+ if(!running||paused)return;
+
+ if(beatCount>0&&beatCount%4===0)bpm=randomBpm();
+
+ document.getElementById("bpm").textContent=bpm+" BPM";
+ document.getElementById("beatInfo").textContent=
+  "Beat "+(beatCount%4+1)+" of 4";
+
+ if(visualOn){
+  const el=document.getElementById("beat");
+  el.textContent=beatCount%4===0?"●":"♪";
+  el.classList.remove("pulse");
+  void el.offsetWidth;
+  el.classList.add("pulse");
+ }
+
+ tickSound();
+ beatCount++;
+
+ beatTimer=setTimeout(scheduleBeat,60000/bpm);
+}
+
+function startBeat(){
+ clearTimeout(beatTimer);
+ beatCount=0;
+ bpm=randomBpm();
+ scheduleBeat();
+}
+
+// VIDEO
+
+async function loadVideo(){
+ if(!running||paused||busy)return;
+ busy=true;
+
+ const generation=++videoGeneration;
+ clearTimeout(clipTimer);
+
+ const player=document.getElementById("player");
+ document.getElementById("status").textContent="Finding video...";
+ player.replaceChildren();
+
+ try{
+  const params={
+   per_page:100,
+   page:1,
+   orderby:"views",
+   order:"desc"
+  };
+
+  const q=document.getElementById("search").value.trim();
+  const tag=document.getElementById("category").value;
+
+  if(q.length>=2)params.q=q;
+  if(tag)params.tag=tag;
+
+  const first=await api(params);
+  if(!running||paused||generation!==videoGeneration)return;
+
+  const pages=Math.max(1,Number(first.pagination?.total_pages||1));
+  const page=rand(1,pages);
+
+  let data=first;
+  if(page!==1){
+   params.page=page;
+   data=await api(params);
   }
 
-  return await response.json();
-}
+  if(!running||paused||generation!==videoGeneration)return;
 
+  const videos=data.items||[];
+  if(!videos.length)throw Error("No videos found");
 
-// =================================
-// VIDEO LOADING
-// =================================
+  const video=videos[rand(0,videos.length-1)];
+  if(!video.embed_url)throw Error("Missing embed URL");
 
-async function loadVideo() {
+  const embed=new URL(video.embed_url);
+  if(embed.protocol!=="https:")throw Error("Invalid embed URL");
 
-  if (busy || !running || paused) return;
+  const frame=document.createElement("iframe");
+  frame.src=embed.href;
+  frame.allow="autoplay; fullscreen; picture-in-picture";
+  frame.allowFullscreen=true;
+  frame.loading="eager";
 
-  busy = true;
+  document.getElementById("videoTitle").textContent=video.title||"Video";
+  player.appendChild(frame);
 
-  clearTimeout(rotationTimeout);
+  count++;
+  document.getElementById("count").textContent=count;
 
-  const status = document.getElementById("status");
-  const player = document.getElementById("player");
-  const title = document.getElementById("title");
+  const clip=rand(15,30);
+  clipDeadline=Date.now()+clip*1000;
 
-  status.textContent = "Finding next video...";
-  player.replaceChildren();
+  document.getElementById("status").textContent="New video loaded";
+  document.getElementById("clipLeft").textContent=clip+"s";
 
-  try {
+  // Automatically switch videos.
+  clipTimer=setTimeout(()=>{
+   if(running&&!paused)loadVideo();
+  },clip*1000);
 
-    const params = {
-      per_page: 50,
-      page: 1,
-      orderby: "views",
-      order: "desc"
-    };
-
-    const search =
-      document.getElementById("search").value.trim();
-
-    const category =
-      document.getElementById("category").value;
-
-    if (search.length >= 2) {
-      params.q = search;
-    }
-
-    if (category) {
-      params.tag = category;
-    }
-
-    let data;
-
-    // First request establishes pagination.
-    if (totalPages === 1 && videosPlayed === 0) {
-
-      data = await getVideos(params);
-
-      totalPages = Math.max(
-        1,
-        Number(data.pagination?.total_pages || 1)
-      );
-
-    } else {
-
-      params.page =
-        Math.floor(Math.random() * totalPages) + 1;
-
-      data = await getVideos(params);
-
-    }
-
-    let videos = data.items || [];
-
-    if (!videos.length) {
-      throw new Error("No videos found.");
-    }
-
-    const video =
-      videos[Math.floor(Math.random() * videos.length)];
-
-    if (!video.embed_url) {
-      throw new Error("Missing embed URL.");
-    }
-
-    const embed = new URL(video.embed_url);
-
-    if (embed.protocol !== "https:") {
-      throw new Error("Invalid video URL.");
-    }
-
-    title.textContent =
-      video.title || "Random video";
-
-    const frame = document.createElement("iframe");
-
-    frame.src = embed.href;
-
-    frame.allow =
-      "autoplay; fullscreen; picture-in-picture";
-
-    frame.allowFullscreen = true;
-    frame.loading = "eager";
-
-    player.appendChild(frame);
-
-    videosPlayed++;
-
-    document.getElementById(
-      "videoCount"
-    ).textContent = videosPlayed;
-
-    status.textContent = "Video loaded!";
-
-    // Rotate to another video after the selected interval.
-    if (running && !paused) {
-
-      rotationTimeout = setTimeout(
-        loadVideo,
-        DIFFICULTIES[difficulty].interval * 1000
-      );
-
-    }
-
-  } catch (error) {
-
-    console.error(error);
-
-    status.textContent =
-      error.message + " Retrying in 10 seconds.";
-
-    if (running && !paused) {
-
-      rotationTimeout = setTimeout(
-        loadVideo,
-        10000
-      );
-
-    }
-
-  } finally {
-
-    busy = false;
-
+ }catch(e){
+  console.error(e);
+  document.getElementById("status").textContent=e.message+" · Retrying in 5 seconds";
+  if(running&&!paused){
+   clipTimer=setTimeout(loadVideo,5000);
   }
-
+ }finally{
+  busy=false;
+ }
 }
 
+// TIMER
 
-// =================================
-// SESSION TIMER
-// =================================
-
-function updateClock() {
-
-  if (!running || paused) return;
-
-  remainingSeconds--;
-
-  if (remainingSeconds <= 0) {
-
-    remainingSeconds = 0;
-    completeChallenge();
-    return;
-
-  }
-
-  renderClock();
-
+function update(){
+ if(!running||paused)return;
+ remaining--;
+ if(remaining<=0){
+  remaining=0;
+  finish(true);
+  return;
+ }
+ render();
 }
 
+function render(){
+ document.getElementById("clock").textContent=format(remaining);
+ document.getElementById("elapsed").textContent=format(total-remaining);
+ document.getElementById("progress").style.width=
+  ((total-remaining)/total*100)+"%";
 
-function renderClock() {
-
-  const mins = Math.floor(
-    remainingSeconds / 60
-  );
-
-  const secs = remainingSeconds % 60;
-
-  document.getElementById("clock").textContent =
-    String(mins).padStart(2, "0") + ":" +
-    String(secs).padStart(2, "0");
-
-  const elapsed = totalSeconds - remainingSeconds;
-
-  document.getElementById("elapsed").textContent =
-    String(Math.floor(elapsed / 60)).padStart(2, "0")
-    + ":" +
-    String(elapsed % 60).padStart(2, "0");
-
-  const percentage =
-    (elapsed / totalSeconds) * 100;
-
-  document.getElementById(
-    "progress"
-  ).style.width = percentage + "%";
-
+ document.getElementById("clipLeft").textContent=
+  clipDeadline?Math.max(0,Math.ceil((clipDeadline-Date.now())/1000))+"s":"--";
 }
 
-
-// =================================
 // START
-// =================================
 
-async function startChallenge() {
+async function start(){
+ if(!document.getElementById("age").checked){
+  alert("Please confirm you are 18 or older.");
+  return;
+ }
 
-  if (!document.getElementById("age").checked) {
-    alert("Please confirm that you are 18 or older.");
-    return;
-  }
+ try{await initAudio();}
+ catch(e){alert(e.message);return;}
 
-  totalSeconds = duration * 60;
-  remainingSeconds = totalSeconds;
+ total=duration*60;
+ remaining=total;
+ count=0;
+ busy=false;
+ running=true;
+ paused=false;
 
-  videosPlayed = 0;
-  totalPages = 1;
+ soundOn=document.getElementById("sound").checked;
+ visualOn=document.getElementById("visual").checked;
 
-  running = true;
-  paused = false;
+ document.getElementById("setup").style.display="none";
+ document.getElementById("challenge").style.display="block";
+ document.getElementById("finish").style.display="none";
 
-  document.getElementById("setup").style.display = "none";
-  document.getElementById("challenge").style.display = "block";
-  document.getElementById("finish").style.display = "none";
+ document.getElementById("count").textContent="0";
+ document.getElementById("pauseButton").hidden=false;
+ document.getElementById("resumeButton").hidden=true;
 
-  document.getElementById("difficultyLabel").textContent =
-    DIFFICULTIES[difficulty].label;
+ accent();
+ render();
+ startBeat();
 
-  document.getElementById("rotation").textContent =
-    "Next video in approximately " +
-    DIFFICULTIES[difficulty].interval +
-    " seconds.";
+ sessionTimer=setInterval(update,1000);
+ displayTimer=setInterval(render,250);
 
-  renderClock();
-
-  const loaded = await loadVideo();
-
-  if (!loaded) return;
-
-  timerInterval = setInterval(
-    updateClock,
-    1000
-  );
-
+ loadVideo();
 }
 
+// PAUSE
 
-// =================================
-// PAUSE / RESUME
-// =================================
+function pause(){
+ if(!running||paused)return;
+ paused=true;
 
-function pauseChallenge() {
+ clearInterval(sessionTimer);
+ clearInterval(displayTimer);
+ clearTimeout(clipTimer);
+ clearTimeout(beatTimer);
 
-  if (!running || paused) return;
+ videoGeneration++;
+ busy=false;
 
-  paused = true;
+ document.getElementById("player").replaceChildren();
+ document.getElementById("status").textContent="Paused";
 
-  clearInterval(timerInterval);
-  clearTimeout(rotationTimeout);
+ if(audio&&audio.state==="running")audio.suspend();
 
-  // Remove player to stop its audio/video.
-  document.getElementById("player").replaceChildren();
-
-  document.getElementById("status").textContent =
-    "Session paused.";
-
-  document.getElementById("pause").style.display = "none";
-  document.getElementById("resume").style.display = "inline-block";
-
+ document.getElementById("pauseButton").hidden=true;
+ document.getElementById("resumeButton").hidden=false;
 }
 
+async function resume(){
+ if(!running||!paused)return;
 
-async function resumeChallenge() {
+ if(audio&&audio.state==="suspended")await audio.resume();
 
-  if (!running || !paused) return;
+ paused=false;
+ document.getElementById("pauseButton").hidden=false;
+ document.getElementById("resumeButton").hidden=true;
 
-  paused = false;
-
-  document.getElementById("pause").style.display = "inline-block";
-  document.getElementById("resume").style.display = "none";
-
-  timerInterval = setInterval(
-    updateClock,
-    1000
-  );
-
-  await loadVideo();
-
+ startBeat();
+ sessionTimer=setInterval(update,1000);
+ displayTimer=setInterval(render,250);
+ loadVideo();
 }
 
+function toggleSound(){
+ soundOn=!soundOn;
+ document.getElementById("soundButton").textContent=
+  soundOn?"🔊 SOUND ON":"🔇 SOUND OFF";
+}
 
-// =================================
 // FINISH
-// =================================
 
-function completeChallenge() {
+function finish(completed){
+ running=false;
+ paused=false;
+ videoGeneration++;
 
-  running = false;
-  paused = false;
+ clearInterval(sessionTimer);
+ clearInterval(displayTimer);
+ clearTimeout(clipTimer);
+ clearTimeout(beatTimer);
 
-  clearInterval(timerInterval);
-  clearTimeout(rotationTimeout);
+ document.getElementById("player").replaceChildren();
+ if(audio&&audio.state==="running")audio.suspend();
 
-  document.getElementById("player").replaceChildren();
+ document.getElementById("challenge").style.display="none";
+ document.getElementById("finish").style.display="block";
 
-  document.getElementById("challenge").style.display = "none";
-  document.getElementById("finish").style.display = "block";
+ document.getElementById("finishTitle").textContent=
+  completed?"Session completed!":"Session ended.";
 
-  document.getElementById("finishMessage").textContent =
-    "Session complete!";
-
-  document.getElementById("finishStats").textContent =
-    "You completed " + duration +
-    " minutes and viewed " + videosPlayed +
-    " videos.";
-
+ document.getElementById("finishStats").textContent=
+  format(total-remaining)+" elapsed · "+count+" videos viewed";
 }
 
-
-function endChallenge() {
-
-  if (!confirm("End this session?")) return;
-
-  running = false;
-  paused = false;
-
-  clearInterval(timerInterval);
-  clearTimeout(rotationTimeout);
-
-  document.getElementById("challenge").style.display = "none";
-  document.getElementById("finish").style.display = "block";
-
-  document.getElementById("finishMessage").textContent =
-    "Session ended.";
-
-  document.getElementById("finishStats").textContent =
-    "Elapsed time: " +
-    (totalSeconds - remainingSeconds) +
-    " seconds. Videos viewed: " + videosPlayed;
-
+function end(){
+ if(confirm("End this session?"))finish(false);
 }
 
+function reset(){
+ clearInterval(sessionTimer);
+ clearInterval(displayTimer);
+ clearTimeout(clipTimer);
+ clearTimeout(beatTimer);
+ running=false;
+ paused=false;
+ busy=false;
 
-function resetChallenge() {
-
-  clearInterval(timerInterval);
-  clearTimeout(rotationTimeout);
-
-  running = false;
-  paused = false;
-  busy = false;
-
-  document.getElementById("player").replaceChildren();
-
-  document.getElementById("finish").style.display = "none";
-  document.getElementById("challenge").style.display = "none";
-  document.getElementById("setup").style.display = "block";
-
+ document.getElementById("finish").style.display="none";
+ document.getElementById("challenge").style.display="none";
+ document.getElementById("setup").style.display="block";
+ document.getElementById("player").replaceChildren();
 }
-
 </script>
-
 </body>
 </html>
