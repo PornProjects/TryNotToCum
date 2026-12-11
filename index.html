@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Random Video Explorer</title>
-<link rel="preconnect" href="https://pornapi.sbs" crossorigin>
+<link rel="preconnect" href="https://www.eporner.com" crossorigin>
 
 <style>
 :root {
@@ -422,12 +422,7 @@ RESUME
 // API CONFIGURATION
 // =================================
 
-const API =
-"https://pornapi.sbs/wp-json/video-library/v1";
-
-// IMPORTANT:
-// Approved domain requests can work without a key.
-// Never put your private API key in public GitHub code.
+const API="https://www.eporner.com/api/v2/";
 
 
 // =================================
@@ -532,7 +527,7 @@ let generation=0;
 // Video preloading state
 let nextVideoPromise=null;
 let recentVideos=new Set();
-let warmedPlayerOrigins=new Set();
+let warmedPlayerOrigins=new Set([new URL(API).origin]);
 
 let clipDeadline=0;
 let pausedClipRemaining=0;
@@ -567,7 +562,9 @@ function warmPlayerConnection(url) {
 }
 
 function getVideoDuration(video) {
- const value=video.duration_seconds??video.duration;
+ const value=video.length_sec??
+  video.duration_seconds??
+  video.duration;
  const duration=Number(value);
 
  if(Number.isFinite(duration)&&duration>0) return duration;
@@ -656,12 +653,12 @@ document.querySelectorAll(
 
 
 // =================================
-// PORNAPI REQUEST FUNCTION
+// EPORNER API REQUEST FUNCTION
 // =================================
 
 async function getVideos(params) {
 
- const url=new URL(API+"/videos");
+ const url=new URL("video/search/",API);
 
  Object.entries(params).forEach(
   ([key,value])=>{
@@ -688,35 +685,32 @@ async function getVideos(params) {
 
 async function fetchRandomVideo() {
 
- const params={
-
-  per_page:100,
-  page:1,
-  orderby:"views",
-  order:"desc"
-
- };
-
  const search=
   document.getElementById("search").value.trim();
 
  const category=
   document.getElementById("category").value;
 
- if(search.length>=2) {
-  params.q=search;
- }
+ const query=[category,search.length>=2?search:""]
+  .filter(Boolean)
+  .join(" ")||"porn";
 
- if(category) {
-  params.tag=category;
- }
+ const params={
+  query,
+  per_page:100,
+  page:1,
+  thumbsize:"big",
+  order:"top-weekly",
+  format:"json"
+ };
 
- // First request gets pagination information.
+ // Fetch one catalogue page, then choose a random available page.
  const first=await getVideos(params);
 
+ const totalCount=Number(first.total_count||0);
  const totalPages=Math.max(
   1,
-  Number(first.pagination?.total_pages||1)
+  Math.ceil(totalCount/Number(params.per_page))
  );
 
  // Choose a random catalogue page.
@@ -732,7 +726,14 @@ async function fetchRandomVideo() {
 
  }
 
- const videos=data.items||[];
+ const videos=(data.videos||[]).map(video=>({
+  ...video,
+  id:video.videoid||video.id,
+  embed_url:video.embed_url||video.embed,
+  duration_seconds:video.length_sec??
+   video.duration_seconds??
+   video.duration
+ }));
 
  if(!videos.length) {
   throw new Error("No videos found.");
