@@ -93,17 +93,13 @@
           <label>Preload GIFs</label>
           <input id="preload" type="number" min="1" max="20" value="5" />
         </div>
-        <div style="grid-column:1/-1">
-          <label>Cloudflare Worker URL</label>
-          <input id="proxy" placeholder="https://your-worker-name.workers.dev" />
-        </div>
       </div>
       <div class="row" style="margin-top:12px">
         <button id="startBtn">Start</button>
         <button class="secondary" id="stopBtn" disabled>Stop</button>
       </div>
       <div class="status" id="status" style="margin-top:10px">Idle</div>
-      <div class="small">Tip: set the Worker URL first, then click Start.</div>
+      <div class="small">Tip: just type a niche and hit Start.</div>
     </div>
 
     <div class="top">
@@ -129,14 +125,14 @@
 
 <script>
 const $ = id => document.getElementById(id);
+const WORKER_URL = "https://sweet-dew-20b6.protonmailsigma.workers.dev";
+
 const state = {
   running: false,
-  timer: null,
   beatTimer: null,
   gifs: [],
   current: 0,
   beats: 0,
-  totalBeats: 0,
   startedAt: 0,
   endAt: 0,
   currentBpm: 0
@@ -183,10 +179,8 @@ function showGif(url) {
 }
 
 async function loadMore() {
-  const proxy = $('proxy').value.trim().replace(/\/$/, '');
   const tags = encodeURIComponent($('tags').value.trim());
-  if (!proxy) throw new Error('Add your Worker URL first.');
-  const res = await fetch(`${proxy}/search?q=${tags}`);
+  const res = await fetch(`${WORKER_URL}/search?q=${tags}`);
   if (!res.ok) throw new Error('Proxy request failed.');
   const data = await res.json();
   if (!data?.results?.length) throw new Error('No GIFs returned.');
@@ -275,7 +269,6 @@ async function start() {
 function stop() {
   state.running = false;
   clearInterval(state.beatTimer);
-  clearTimeout(state.timer);
   $('startBtn').disabled = false;
   $('stopBtn').disabled = true;
 }
