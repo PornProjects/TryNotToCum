@@ -168,12 +168,32 @@
     }
 
     async function fetchGifs(tag) {
-  const now = Date.now();
-  if (now < state.backoffUntil) {
-    const wait = Math.ceil((state.backoffUntil - now) / 1000);
-    setStatus(`Rate limited. Retry in ${wait}s.`);
+  try {
+    const res = await fetch(`${WORKER_URL}/search?q=${encodeURIComponent(tag)}`);
+    const text = await res.text();
+
+    console.log('STATUS', res.status);
+    console.log('BODY', text);
+
+    let data = {};
+    try { data = JSON.parse(text); } catch {}
+
+    if (!res.ok) {
+      setStatus(`Failed: ${data.error || text || res.status}`);
+      return [];
+    }
+
+    if (!data.results || !data.results.length) {
+      setStatus('No GIFs returned.');
+      return [];
+    }
+
+    return data.results;
+  } catch (err) {
+    setStatus(`Failed to load GIFs: ${err.message}`);
     return [];
   }
+}
 
   if (state.fetchAbort) state.fetchAbort.abort();
   state.fetchAbort = new AbortController();
