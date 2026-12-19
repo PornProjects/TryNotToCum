@@ -278,6 +278,15 @@ function setStatus(msg, cls='') {
   $('status').textContent = msg;
 }
 
+function escapeHtml(str) {
+  return String(str)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
 function beatPulse() {
   $('circle').classList.add('beat');
   setTimeout(() => $('circle').classList.remove('beat'), 120);
@@ -291,15 +300,6 @@ function showGif(url, title='') {
   $('gifbox').innerHTML = `<div><img src="${url}" alt="gif">${safeTitle}</div>`;
 }
 
-function escapeHtml(str) {
-  return String(str)
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');
-}
-
 async function loadMore() {
   const q = $('tags').value.trim();
   if (!q) throw new Error('Enter at least one tag.');
@@ -307,6 +307,9 @@ async function loadMore() {
   const res = await fetch(`${WORKER_URL}/search?q=${encodeURIComponent(q)}`);
   const text = await res.text();
 
+  if (res.status === 429) {
+    throw new Error('Rate limited. Wait a bit and try again.');
+  }
   if (!res.ok) {
     throw new Error(`Worker ${res.status}: ${text}`);
   }
@@ -363,7 +366,7 @@ async function start() {
     state.endAt = state.startedAt + totalMs;
 
     setStatus('Loading GIFs...', 'good');
-    await ensureGifs(Math.max(3, parseInt($('preload').value || '5', 10)));
+    await ensureGifs(Math.max(1, parseInt($('preload').value || '5', 10)));
     nextGif();
 
     state.tickTimer = setInterval(() => {
