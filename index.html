@@ -256,8 +256,9 @@ function nextGif() {
   const gif = state.gifs[state.current % state.gifs.length];
   state.current++;
   $('gifNum').textContent = state.current;
-  if (gif?.url) showGif(gif.url, gif.title || '');
+  if (gif?.embedUrl) showGif(gif.embedUrl, gif.title || '');
 }
+
 
 function stop() {
   state.running = false;
