@@ -5,30 +5,86 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BPM GIF Game</title>
   <style>
-    :root { --bg:#0f1115; --panel:#171a21; --text:#e9eef7; --muted:#8a93a6; --accent:#7c5cff; --good:#29d17d; --bad:#ff5c7a; }
-    * { box-sizing: border-box; }
-    body { margin:0; font-family: system-ui, sans-serif; background:var(--bg); color:var(--text); }
-    .wrap { max-width: 1100px; margin: 0 auto; padding: 20px; display:grid; gap:16px; }
-    .card { background:var(--panel); border:1px solid #232836; border-radius:16px; padding:16px; }
-    h1 { margin:0 0 8px; font-size: 22px; }
-    .grid { display:grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap:12px; }
-    label { display:block; font-size: 13px; color:var(--muted); margin-bottom:6px; }
-    input, select, button {
-      width:100%; padding:12px; border-radius:12px; border:1px solid #2a3142;
-      background:#10141c; color:var(--text); font-size:16px;
+    :root {
+      --bg:#0f1115;
+      --panel:#171a21;
+      --text:#e9eef7;
+      --muted:#8a93a6;
+      --accent:#7c5cff;
+      --good:#29d17d;
+      --bad:#ff5c7a;
     }
-    button { cursor:pointer; border:none; background:var(--accent); font-weight:700; }
+    * { box-sizing: border-box; }
+    body {
+      margin:0;
+      font-family: system-ui, sans-serif;
+      background:var(--bg);
+      color:var(--text);
+    }
+    .wrap {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 20px;
+      display:grid;
+      gap:16px;
+    }
+    .card {
+      background:var(--panel);
+      border:1px solid #232836;
+      border-radius:16px;
+      padding:16px;
+    }
+    h1 { margin:0 0 8px; font-size: 22px; }
+    .grid {
+      display:grid;
+      grid-template-columns: repeat(2,minmax(0,1fr));
+      gap:12px;
+    }
+    label {
+      display:block;
+      font-size: 13px;
+      color:var(--muted);
+      margin-bottom:6px;
+    }
+    input, select, button {
+      width:100%;
+      padding:12px;
+      border-radius:12px;
+      border:1px solid #2a3142;
+      background:#10141c;
+      color:var(--text);
+      font-size:16px;
+    }
+    button {
+      cursor:pointer;
+      border:none;
+      background:var(--accent);
+      font-weight:700;
+    }
     button.secondary { background:#232a3a; }
     button:disabled { opacity:.5; cursor:not-allowed; }
-    .top { display:grid; grid-template-columns: 360px 1fr; gap:16px; }
+    .top {
+      display:grid;
+      grid-template-columns: 360px 1fr;
+      gap:16px;
+    }
     .metronome {
-      display:grid; place-items:center; min-height: 420px; position:relative; overflow:hidden;
+      display:grid;
+      place-items:center;
+      min-height: 420px;
+      position:relative;
+      overflow:hidden;
       background: radial-gradient(circle at center, #1b2030, #0f1115);
       border-radius: 16px;
     }
     .circle {
-      width: 220px; height: 220px; border-radius:50%;
-      border: 6px solid #3a4561; position:relative; display:grid; place-items:center;
+      width: 220px;
+      height: 220px;
+      border-radius:50%;
+      border: 6px solid #3a4561;
+      position:relative;
+      display:grid;
+      place-items:center;
       transition: transform .08s linear, box-shadow .08s linear;
     }
     .circle.beat {
@@ -37,30 +93,85 @@
       border-color: var(--accent);
     }
     .needle {
-      position:absolute; width:4px; height:110px; background:linear-gradient(#fff, #7c5cff);
-      top:50%; left:50%; transform-origin: 50% 100%; transform: translate(-50%,-100%) rotate(0deg);
+      position:absolute;
+      width:4px;
+      height:110px;
+      background:linear-gradient(#fff, #7c5cff);
+      top:50%;
+      left:50%;
+      transform-origin: 50% 100%;
+      transform: translate(-50%,-100%) rotate(0deg);
       border-radius:99px;
     }
     .center-dot {
-      width:34px; height:34px; border-radius:50%; background:var(--accent);
+      width:34px;
+      height:34px;
+      border-radius:50%;
+      background:var(--accent);
       box-shadow: 0 0 20px rgba(124,92,255,.7);
     }
-    .bpm { position:absolute; bottom:18px; font-size:44px; font-weight:800; }
-    .meta { display:flex; gap:12px; flex-wrap:wrap; color:var(--muted); margin-top:10px; }
-    .bar { height:14px; border-radius:99px; background:#222838; overflow:hidden; }
-    .fill { height:100%; width:0%; background:linear-gradient(90deg, var(--accent), #29d17d); }
-    .player { display:grid; gap:10px; }
-    .gifbox {
-      min-height: 360px; border-radius: 16px; background:#0b0d12; border:1px solid #232836;
-      display:grid; place-items:center; overflow:hidden;
+    .bpm {
+      position:absolute;
+      bottom:18px;
+      font-size:44px;
+      font-weight:800;
     }
-    .gifbox img { max-width:100%; max-height: 100%; display:block; }
-    .small { font-size: 13px; color:var(--muted); }
-    .row { display:flex; gap:10px; flex-wrap:wrap; }
+    .meta {
+      display:flex;
+      gap:12px;
+      flex-wrap:wrap;
+      color:var(--muted);
+      margin-top:10px;
+    }
+    .bar {
+      height:14px;
+      border-radius:99px;
+      background:#222838;
+      overflow:hidden;
+    }
+    .fill {
+      height:100%;
+      width:0%;
+      background:linear-gradient(90deg, var(--accent), #29d17d);
+    }
+    .player {
+      display:grid;
+      gap:10px;
+    }
+    .gifbox {
+      min-height: 360px;
+      border-radius: 16px;
+      background:#0b0d12;
+      border:1px solid #232836;
+      display:grid;
+      place-items:center;
+      overflow:hidden;
+      text-align:center;
+      padding:12px;
+    }
+    .gifbox img {
+      max-width:100%;
+      max-height: 100%;
+      display:block;
+    }
+    .small {
+      font-size: 13px;
+      color:var(--muted);
+    }
+    .row {
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+    }
     .row > * { flex: 1 1 160px; }
-    .status { font-size:14px; color:var(--muted); }
+    .status {
+      font-size:14px;
+      color:var(--muted);
+      word-break: break-word;
+    }
     .error { color: var(--bad); }
     .good { color: var(--good); }
+
     @media (max-width: 900px) {
       .top, .grid { grid-template-columns: 1fr; }
     }
@@ -130,6 +241,7 @@ const WORKER_URL = "https://sweet-dew-20b6.protonmailsigma.workers.dev";
 const state = {
   running: false,
   beatTimer: null,
+  tickTimer: null,
   gifs: [],
   current: 0,
   beats: 0,
@@ -174,15 +286,32 @@ function beatPulse() {
   $('beatNum').textContent = state.beats + 1;
 }
 
-function showGif(url) {
-  $('gifbox').innerHTML = `<img src="${url}" alt="gif">`;
+function showGif(url, title='') {
+  const safeTitle = title ? `<div style="margin-top:8px;color:#8a93a6;font-size:13px">${escapeHtml(title)}</div>` : '';
+  $('gifbox').innerHTML = `<div><img src="${url}" alt="gif">${safeTitle}</div>`;
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
 }
 
 async function loadMore() {
-  const tags = encodeURIComponent($('tags').value.trim());
-  const res = await fetch(`${WORKER_URL}/search?q=${tags}`);
-  if (!res.ok) throw new Error('Proxy request failed.');
-  const data = await res.json();
+  const q = $('tags').value.trim();
+  if (!q) throw new Error('Enter at least one tag.');
+
+  const res = await fetch(`${WORKER_URL}/search?q=${encodeURIComponent(q)}`);
+  const text = await res.text();
+
+  if (!res.ok) {
+    throw new Error(`Worker ${res.status}: ${text}`);
+  }
+
+  const data = JSON.parse(text);
   if (!data?.results?.length) throw new Error('No GIFs returned.');
   return data.results;
 }
@@ -199,30 +328,47 @@ function nextGif() {
   const gif = state.gifs[state.current % state.gifs.length];
   state.current++;
   $('gifNum').textContent = state.current;
-  if (gif?.url) showGif(gif.url);
+  if (gif?.url) showGif(gif.url, gif.title || '');
+}
+
+function stop() {
+  state.running = false;
+  clearInterval(state.beatTimer);
+  clearInterval(state.tickTimer);
+  $('startBtn').disabled = false;
+  $('stopBtn').disabled = true;
 }
 
 async function start() {
   try {
+    stop();
     state.running = true;
     state.gifs = [];
     state.current = 0;
     state.beats = 0;
+    $('beatNum').textContent = '0';
+    $('gifNum').textContent = '0';
+    $('bpm').textContent = '--';
+    $('progress').style.width = '0%';
+    $('timeLeft').textContent = '--:--';
+    $('gifbox').textContent = 'Loading...';
     $('startBtn').disabled = true;
     $('stopBtn').disabled = false;
-    setStatus('Loading GIFs...', 'good');
 
     const minutes = Math.max(1, parseInt($('minutes').value || '10', 10));
     const diff = parseInt($('difficulty').value, 10);
     const totalMs = minutes * 60 * 1000;
+
     state.startedAt = Date.now();
     state.endAt = state.startedAt + totalMs;
 
+    setStatus('Loading GIFs...', 'good');
     await ensureGifs(Math.max(3, parseInt($('preload').value || '5', 10)));
     nextGif();
 
-    const tick = async () => {
+    state.tickTimer = setInterval(() => {
       if (!state.running) return;
+
       const now = Date.now();
       const left = state.endAt - now;
       $('timeLeft').textContent = fmtTime(left);
@@ -231,12 +377,15 @@ async function start() {
       if (left <= 0) {
         stop();
         setStatus('Done.', 'good');
-        return;
       }
+    }, 250);
+
+    const runBeatCycle = () => {
+      if (!state.running) return;
 
       state.currentBpm = pickBpm(diff);
       $('bpm').textContent = state.currentBpm;
-      setStatus(`Running at ${state.currentBpm} BPM`);
+      setStatus(`Running at ${state.currentBpm} BPM`, 'good');
 
       const beatMs = 60000 / state.currentBpm;
       let beatCount = 0;
@@ -244,6 +393,7 @@ async function start() {
       clearInterval(state.beatTimer);
       state.beatTimer = setInterval(async () => {
         if (!state.running) return;
+
         beatPulse();
         state.beats++;
         beatCount++;
@@ -251,26 +401,24 @@ async function start() {
         if (beatCount % 4 === 0) {
           nextGif();
           if (state.gifs.length - state.current < 3) {
-            try { await ensureGifs(state.current + 5); } catch(e) {}
+            try {
+              await ensureGifs(state.current + 5);
+            } catch (e) {
+              setStatus(`GIF preload warning: ${e.message}`, 'error');
+            }
           }
         }
       }, beatMs);
 
-      setTimeout(tick, 4000);
+      setTimeout(runBeatCycle, 4000);
     };
 
-    tick();
+    runBeatCycle();
   } catch (e) {
     stop();
     setStatus(e.message || 'Error', 'error');
+    $('gifbox').textContent = 'Failed to load GIFs.';
   }
-}
-
-function stop() {
-  state.running = false;
-  clearInterval(state.beatTimer);
-  $('startBtn').disabled = false;
-  $('stopBtn').disabled = true;
 }
 
 $('startBtn').addEventListener('click', start);
