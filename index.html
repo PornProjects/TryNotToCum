@@ -168,42 +168,50 @@
     }
 
     async function fetchGifs(tag) {
-      const now = Date.now();
-      if (now < state.backoffUntil) {
-        const wait = Math.ceil((state.backoffUntil - now) / 1000);
-        setStatus(`Rate limited. Retry in ${wait}s.`);
-        return [];
-      }
+  const now = Date.now();
+  if (now < state.backoffUntil) {
+    const wait = Math.ceil((state.backoffUntil - now) / 1000);
+    setStatus(`Rate limited. Retry in ${wait}s.`);
+    return [];
+  }
 
-      if (state.fetchAbort) state.fetchAbort.abort();
-      state.fetchAbort = new AbortController();
+  if (state.fetchAbort) state.fetchAbort.abort();
+  state.fetchAbort = new AbortController();
 
-      try {
-        setStatus('Loading GIFs...');
-        const res = await fetch(`${WORKER_URL}/search?q=${encodeURIComponent(tag)}`, {
-          signal: state.fetchAbort.signal
-        });
-        const data = await res.json().catch(() => ({}));
+  try {
+    setStatus('Loading GIFs...');
+    const res = await fetch(`${WORKER_URL}/search?q=${encodeURIComponent(tag)}`, {
+      signal: state.fetchAbort.signal
+    });
 
-        if (res.status === 429) {
-          const retryAfter = Number(data.retryAfter) || 60;
-          state.backoffUntil = Date.now() + retryAfter * 1000;
-          setStatus(`Rate limited. Retry in ${retryAfter}s.`);
-          return [];
-        }
+    const text = await res.text();
+    let data = {};
+    try { data = JSON.parse(text); } catch {}
 
-        if (!res.ok) {
-          setStatus(data.error || 'Failed to load GIFs.');
-          return [];
-        }
-
-        return data.results || [];
-      } catch (err) {
-        if (err.name === 'AbortError') return [];
-        setStatus('Failed to load GIFs.');
-        return [];
-      }
+    if (res.status === 429) {
+      const retryAfter = Number(data.retryAfter) || 60;
+      state.backoffUntil = Date.now() + retryAfter * 1000;
+      setStatus(`Rate limited. Retry in ${retryAfter}s.`);
+      return [];
     }
+
+    if (!res.ok) {
+      setStatus(`Failed to load GIFs: ${data.error || text || res.status}`);
+      return [];
+    }
+
+    if (!Array.isArray(data.results) || !data.results.length) {
+      setStatus('No GIFs found for that niche.');
+      return [];
+    }
+
+    return data.results;
+  } catch (err) {
+    if (err.name === 'AbortError') return [];
+    setStatus(`Failed to load GIFs: ${err.message}`);
+    return [];
+  }
+}
 
     function nextGif() {
       if (!state.gifs.length) return;
@@ -253,8 +261,15 @@
       setStatus('Stopped.');
     }
 
-    async function startPlayback() {
-      stopPlayback();
+    const results = await fetchGifs(niche);
+state.gifs = results;
+$('gifCount').textContent = state.gifs.length;
+
+if (!state.gifs.length) {
+  setStatus('No GIFs found for that niche.');
+  return;
+}
+
 
       const niche = $('niche').value.trim();
       if (!niche) {
@@ -277,7 +292,7 @@
       $('bpmDisplay').textContent = `BPM: ${state.bpm}`;
 
       const results = await fetchGifs(niche);
-      state.gifs = results.slice(0, preload);
+      state.gifs = results;
 
       $('gifCount').textContent = state.gifs.length;
 
