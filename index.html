@@ -111,227 +111,204 @@
     </div>
   </div>
 
-  <script>
-    const WORKER_URL = 'https://sweet-dew-20b6.protonmailsigma.workers.dev';
-    const state = {
-      gifs: [],
-      current: 0,
-      timer: null,
-      beatTimer: null,
-      bpm: 120,
-      beatMs: 500,
-      totalMs: 0,
-      startAt: 0,
-      endAt: 0,
-      backoffUntil: 0,
-      fetchAbort: null,
-      metronomePhase: false
-    };
+ <script>
+  const WORKER_URL = 'https://sweet-dew-20b6.protonmailsigma.workers.dev';
 
-    const $ = id => document.getElementById(id);
+  const state = {
+    gifs: [],
+    current: 0,
+    timer: null,
+    beatTimer: null,
+    bpm: 120,
+    beatMs: 500,
+    totalMs: 0,
+    startAt: 0,
+    endAt: 0,
+    backoffUntil: 0,
+    fetchAbort: null
+  };
 
-    const BPM_RANGES = {
-      1: [60, 84],
-      2: [85, 104],
-      3: [105, 124],
-      4: [125, 144],
-      5: [145, 180]
-    };
+  const $ = id => document.getElementById(id);
 
-    function randBpm(diff) {
-      const [min, max] = BPM_RANGES[diff] || BPM_RANGES[3];
-      const bias = diff / 5;
-      const r = Math.pow(Math.random(), 1.7 - bias * 0.9);
-      return Math.round(min + r * (max - min));
-    }
+  const BPM_RANGES = {
+    1: [60, 84],
+    2: [85, 104],
+    3: [105, 124],
+    4: [125, 144],
+    5: [145, 180]
+  };
 
-    function fmtTime(ms) {
-      const s = Math.max(0, Math.ceil(ms / 1000));
-      const m = Math.floor(s / 60);
-      const r = s % 60;
-      return `${m}:${String(r).padStart(2,'0')}`;
-    }
-
-    function setStatus(msg) { $('status').textContent = msg || ''; }
-
-    function showGif(embedUrl, title = '') {
-      const box = $('gifBox');
-      box.innerHTML = '';
-      const iframe = document.createElement('iframe');
-      iframe.src = embedUrl;
-      iframe.title = title || 'RedGifs embed';
-      iframe.allow = 'autoplay; fullscreen; picture-in-picture';
-      iframe.allowFullscreen = true;
-      iframe.loading = 'lazy';
-      iframe.referrerPolicy = 'no-referrer';
-      box.appendChild(iframe);
-    }
-
-    async function fetchGifs(tag) {
-  try {
-    const res = await fetch(`${WORKER_URL}/search?q=${encodeURIComponent(tag)}`);
-    const text = await res.text();
-
-    console.log('STATUS', res.status);
-    console.log('BODY', text);
-
-    let data = {};
-    try { data = JSON.parse(text); } catch {}
-
-    if (!res.ok) {
-      setStatus(`Failed: ${data.error || text || res.status}`);
-      return [];
-    }
-
-    if (!data.results || !data.results.length) {
-      setStatus('No GIFs returned.');
-      return [];
-    }
-
-    return data.results;
-  } catch (err) {
-    setStatus(`Failed to load GIFs: ${err.message}`);
-    return [];
+  function randBpm(diff) {
+    const [min, max] = BPM_RANGES[diff] || BPM_RANGES[3];
+    const bias = diff / 5;
+    const r = Math.pow(Math.random(), 1.7 - bias * 0.9);
+    return Math.round(min + r * (max - min));
   }
-}
 
-  if (state.fetchAbort) state.fetchAbort.abort();
-  state.fetchAbort = new AbortController();
-
-  try {
-    setStatus('Loading GIFs...');
-    const res = await fetch(`${WORKER_URL}/search?q=${encodeURIComponent(tag)}`, {
-      signal: state.fetchAbort.signal
-    });
-
-    const text = await res.text();
-    let data = {};
-    try { data = JSON.parse(text); } catch {}
-
-    if (res.status === 429) {
-      const retryAfter = Number(data.retryAfter) || 60;
-      state.backoffUntil = Date.now() + retryAfter * 1000;
-      setStatus(`Rate limited. Retry in ${retryAfter}s.`);
-      return [];
-    }
-
-    if (!res.ok) {
-      setStatus(`Failed to load GIFs: ${data.error || text || res.status}`);
-      return [];
-    }
-
-    if (!Array.isArray(data.results) || !data.results.length) {
-      setStatus('No GIFs found for that niche.');
-      return [];
-    }
-
-    return data.results;
-  } catch (err) {
-    if (err.name === 'AbortError') return [];
-    setStatus(`Failed to load GIFs: ${err.message}`);
-    return [];
+  function fmtTime(ms) {
+    const s = Math.max(0, Math.ceil(ms / 1000));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${m}:${String(r).padStart(2, '0')}`;
   }
-}
 
-    function nextGif() {
-      if (!state.gifs.length) return;
-      const gif = state.gifs[state.current % state.gifs.length];
-      state.current++;
-      $('gifNum').textContent = state.current;
-      if (gif?.embedUrl) showGif(gif.embedUrl, gif.title || '');
+  function setStatus(msg) {
+    $('status').textContent = msg || '';
+  }
+
+  function showGif(embedUrl, title = '') {
+    const box = $('gifBox');
+    box.innerHTML = '';
+
+    const iframe = document.createElement('iframe');
+    iframe.src = embedUrl;
+    iframe.title = title || 'Embed';
+    iframe.allow = 'autoplay; fullscreen; picture-in-picture';
+    iframe.allowFullscreen = true;
+    iframe.loading = 'lazy';
+    iframe.referrerPolicy = 'no-referrer';
+    box.appendChild(iframe);
+  }
+
+  async function fetchGifs(tag) {
+    const now = Date.now();
+    if (now < state.backoffUntil) {
+      const wait = Math.ceil((state.backoffUntil - now) / 1000);
+      setStatus(`Rate limited. Retry in ${wait}s.`);
+      return [];
     }
 
-    function updateMetronome() {
-      const beat = (Date.now() % state.beatMs) / state.beatMs;
-      const angle = -90 + beat * 360;
-      $('needle').style.transform = `rotate(${angle}deg)`;
-      const pulse = $('pulse');
-      const scale = 1 + (1 - Math.abs(beat - 0.5) * 2) * 0.35;
-      pulse.style.transform = `scale(${scale})`;
-      pulse.style.opacity = `${0.6 + (1 - Math.abs(beat - 0.5) * 2) * 0.4}`;
-      requestAnimationFrame(updateMetronome);
-    }
+    if (state.fetchAbort) state.fetchAbort.abort();
+    state.fetchAbort = new AbortController();
 
-    function startBeatLoop() {
-      if (state.beatTimer) clearInterval(state.beatTimer);
+    try {
+      setStatus('Loading GIFs...');
+      const res = await fetch(`${WORKER_URL}/search?q=${encodeURIComponent(tag)}`, {
+        signal: state.fetchAbort.signal
+      });
+
+      const text = await res.text();
+      let data = {};
+      try { data = JSON.parse(text); } catch {}
+
+      if (res.status === 429) {
+        const retryAfter = Number(data.retryAfter) || 60;
+        state.backoffUntil = Date.now() + retryAfter * 1000;
+        setStatus(`Rate limited. Retry in ${retryAfter}s.`);
+        return [];
+      }
+
+      if (!res.ok) {
+        setStatus(`Failed to load GIFs: ${data.error || text || res.status}`);
+        return [];
+      }
+
+      if (!Array.isArray(data.results) || !data.results.length) {
+        setStatus('No GIFs found for that niche.');
+        return [];
+      }
+
+      return data.results;
+    } catch (err) {
+      if (err.name === 'AbortError') return [];
+      setStatus(`Failed to load GIFs: ${err.message}`);
+      return [];
+    }
+  }
+
+  function nextGif() {
+    if (!state.gifs.length) return;
+    const gif = state.gifs[state.current % state.gifs.length];
+    state.current++;
+    $('gifNum').textContent = state.current;
+    if (gif?.embedUrl) showGif(gif.embedUrl, gif.title || '');
+  }
+
+  function updateMetronome() {
+    const beat = (Date.now() % state.beatMs) / state.beatMs;
+    const angle = -90 + beat * 360;
+    $('needle').style.transform = `rotate(${angle}deg)`;
+
+    const pulse = $('pulse');
+    const scale = 1 + (1 - Math.abs(beat - 0.5) * 2) * 0.35;
+    pulse.style.transform = `scale(${scale})`;
+    pulse.style.opacity = `${0.6 + (1 - Math.abs(beat - 0.5) * 2) * 0.4}`;
+
+    requestAnimationFrame(updateMetronome);
+  }
+
+  function startBeatLoop() {
+    if (state.beatTimer) clearInterval(state.beatTimer);
+    nextGif();
+    state.beatTimer = setInterval(() => {
+      if (Date.now() < state.backoffUntil) return;
       nextGif();
-      state.beatTimer = setInterval(() => {
-        if (Date.now() < state.backoffUntil) return;
-        nextGif();
-      }, state.beatMs * 4);
+    }, state.beatMs * 4);
+  }
+
+  function startProgressLoop() {
+    if (state.timer) clearInterval(state.timer);
+    state.timer = setInterval(() => {
+      const left = Math.max(0, state.endAt - Date.now());
+      $('timeLeft').textContent = fmtTime(left);
+      const pct = state.totalMs ? ((state.totalMs - left) / state.totalMs) * 100 : 0;
+      $('progress').style.width = `${Math.min(100, Math.max(0, pct))}%`;
+      if (left <= 0) stopPlayback();
+    }, 200);
+  }
+
+  function stopPlayback() {
+    if (state.timer) clearInterval(state.timer);
+    if (state.beatTimer) clearInterval(state.beatTimer);
+    if (state.fetchAbort) state.fetchAbort.abort();
+    state.timer = null;
+    state.beatTimer = null;
+    setStatus('Stopped.');
+  }
+
+  async function startPlayback() {
+    stopPlayback();
+
+    const niche = $('niche').value.trim();
+    if (!niche) {
+      setStatus('Enter a niche/tag.');
+      return;
     }
 
-    function startProgressLoop() {
-      if (state.timer) clearInterval(state.timer);
-      state.timer = setInterval(() => {
-        const left = Math.max(0, state.endAt - Date.now());
-        $('timeLeft').textContent = fmtTime(left);
-        const pct = state.totalMs ? ((state.totalMs - left) / state.totalMs) * 100 : 0;
-        $('progress').style.width = `${Math.min(100, Math.max(0, pct))}%`;
-        if (left <= 0) stopPlayback();
-      }, 200);
-    }
+    const diff = Number($('difficulty').value || 3);
+    const minutes = Math.max(1, Number($('playMinutes').value || 10));
 
-    function stopPlayback() {
-      if (state.timer) clearInterval(state.timer);
-      if (state.beatTimer) clearInterval(state.beatTimer);
-      if (state.fetchAbort) state.fetchAbort.abort();
-      state.timer = null;
-      state.beatTimer = null;
-      setStatus('Stopped.');
-    }
+    state.bpm = randBpm(diff);
+    state.beatMs = Math.round(60000 / state.bpm);
+    state.totalMs = minutes * 60 * 1000;
+    state.startAt = Date.now();
+    state.endAt = state.startAt + state.totalMs;
+    state.current = 0;
+    $('gifCount').textContent = '0';
+    $('gifNum').textContent = '0';
+    $('bpmDisplay').textContent = `BPM: ${state.bpm}`;
 
     const results = await fetchGifs(niche);
-state.gifs = results;
-$('gifCount').textContent = state.gifs.length;
+    state.gifs = results;
+    $('gifCount').textContent = state.gifs.length;
 
-if (!state.gifs.length) {
-  setStatus('No GIFs found for that niche.');
-  return;
-}
-
-
-      const niche = $('niche').value.trim();
-      if (!niche) {
-        setStatus('Enter a niche/tag.');
-        return;
-      }
-
-      const diff = Number($('difficulty').value || 3);
-      const preload = Math.max(1, Math.min(5, Number($('preloadCount').value || 2)));
-      const minutes = Math.max(1, Number($('playMinutes').value || 10));
-
-      state.bpm = randBpm(diff);
-      state.beatMs = Math.round(60000 / state.bpm);
-      state.totalMs = minutes * 60 * 1000;
-      state.startAt = Date.now();
-      state.endAt = state.startAt + state.totalMs;
-      state.current = 0;
-      $('gifCount').textContent = '0';
-      $('gifNum').textContent = '0';
-      $('bpmDisplay').textContent = `BPM: ${state.bpm}`;
-
-      const results = await fetchGifs(niche);
-      state.gifs = results;
-
-      $('gifCount').textContent = state.gifs.length;
-
-      if (!state.gifs.length) {
-        setStatus('Failed to load GIFs.');
-        return;
-      }
-
-      setStatus(`Playing ${niche} at ${state.bpm} BPM.`);
-      nextGif();
-      startBeatLoop();
-      startProgressLoop();
+    if (!state.gifs.length) {
+      setStatus('Failed to load GIFs.');
+      return;
     }
 
-    $('startBtn').addEventListener('click', startPlayback);
-    $('stopBtn').addEventListener('click', stopPlayback);
+    setStatus(`Playing ${niche} at ${state.bpm} BPM.`);
+    nextGif();
+    startBeatLoop();
+    startProgressLoop();
+  }
 
-    updateMetronome();
-    $('timeLeft').textContent = '0:00';
-  </script>
+  $('startBtn').addEventListener('click', startPlayback);
+  $('stopBtn').addEventListener('click', stopPlayback);
+
+  updateMetronome();
+  $('timeLeft').textContent = '0:00';
+</script>
+
 </body>
 </html>
