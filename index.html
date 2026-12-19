@@ -1,220 +1,287 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>RedGifs BPM Game</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BPM GIF Game</title>
   <style>
-    :root { --bg:#0b0b10; --panel:#151520; --text:#f3f3f7; --muted:#9b9bb0; --accent:#ff4d7d; }
+    :root { --bg:#0f1115; --panel:#171a21; --text:#e9eef7; --muted:#8a93a6; --accent:#7c5cff; --good:#29d17d; --bad:#ff5c7a; }
     * { box-sizing: border-box; }
-    body { margin:0; font-family:system-ui,sans-serif; background:var(--bg); color:var(--text); }
-    .wrap { display:grid; grid-template-columns: 360px 1fr; min-height:100vh; }
-    .panel { padding:18px; background:var(--panel); border-right:1px solid #24243a; }
-    .panel h1 { margin:0 0 14px; font-size:22px; }
-    label { display:block; margin:12px 0 6px; color:var(--muted); font-size:13px; }
+    body { margin:0; font-family: system-ui, sans-serif; background:var(--bg); color:var(--text); }
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 20px; display:grid; gap:16px; }
+    .card { background:var(--panel); border:1px solid #232836; border-radius:16px; padding:16px; }
+    h1 { margin:0 0 8px; font-size: 22px; }
+    .grid { display:grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap:12px; }
+    label { display:block; font-size: 13px; color:var(--muted); margin-bottom:6px; }
     input, select, button {
-      width:100%; padding:12px; border-radius:12px; border:1px solid #2b2b44;
-      background:#10101a; color:var(--text); font-size:15px;
+      width:100%; padding:12px; border-radius:12px; border:1px solid #2a3142;
+      background:#10141c; color:var(--text); font-size:16px;
     }
-    button { cursor:pointer; background:var(--accent); border:none; font-weight:700; margin-top:14px; }
-    button.secondary { background:#26263a; }
-    .row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-    .meta { margin-top:12px; padding:12px; border:1px solid #2b2b44; border-radius:12px; background:#10101a; }
-    .meta div { margin:4px 0; color:var(--muted); }
-    .meta b { color:var(--text); }
-    .stage { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:18px; }
-    video { width:min(100%, 1100px); max-height:78vh; background:#000; border-radius:18px; }
-    .overlay {
-      position:fixed; inset:0; pointer-events:none; display:flex; align-items:flex-start; justify-content:flex-end;
-      padding:18px; font-weight:800; font-size:28px; color:#fff;
+    button { cursor:pointer; border:none; background:var(--accent); font-weight:700; }
+    button.secondary { background:#232a3a; }
+    button:disabled { opacity:.5; cursor:not-allowed; }
+    .top { display:grid; grid-template-columns: 360px 1fr; gap:16px; }
+    .metronome {
+      display:grid; place-items:center; min-height: 420px; position:relative; overflow:hidden;
+      background: radial-gradient(circle at center, #1b2030, #0f1115);
+      border-radius: 16px;
     }
-    .chip { background:rgba(0,0,0,.35); padding:10px 14px; border-radius:999px; backdrop-filter: blur(10px); }
-    .small { font-size:12px; color:var(--muted); }
+    .circle {
+      width: 220px; height: 220px; border-radius:50%;
+      border: 6px solid #3a4561; position:relative; display:grid; place-items:center;
+      transition: transform .08s linear, box-shadow .08s linear;
+    }
+    .circle.beat {
+      transform: scale(1.06);
+      box-shadow: 0 0 45px rgba(124,92,255,.45);
+      border-color: var(--accent);
+    }
+    .needle {
+      position:absolute; width:4px; height:110px; background:linear-gradient(#fff, #7c5cff);
+      top:50%; left:50%; transform-origin: 50% 100%; transform: translate(-50%,-100%) rotate(0deg);
+      border-radius:99px;
+    }
+    .center-dot {
+      width:34px; height:34px; border-radius:50%; background:var(--accent);
+      box-shadow: 0 0 20px rgba(124,92,255,.7);
+    }
+    .bpm { position:absolute; bottom:18px; font-size:44px; font-weight:800; }
+    .meta { display:flex; gap:12px; flex-wrap:wrap; color:var(--muted); margin-top:10px; }
+    .bar { height:14px; border-radius:99px; background:#222838; overflow:hidden; }
+    .fill { height:100%; width:0%; background:linear-gradient(90deg, var(--accent), #29d17d); }
+    .player { display:grid; gap:10px; }
+    .gifbox {
+      min-height: 360px; border-radius: 16px; background:#0b0d12; border:1px solid #232836;
+      display:grid; place-items:center; overflow:hidden;
+    }
+    .gifbox img { max-width:100%; max-height: 100%; display:block; }
+    .small { font-size: 13px; color:var(--muted); }
+    .row { display:flex; gap:10px; flex-wrap:wrap; }
+    .row > * { flex: 1 1 160px; }
+    .status { font-size:14px; color:var(--muted); }
+    .error { color: var(--bad); }
+    .good { color: var(--good); }
+    @media (max-width: 900px) {
+      .top, .grid { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <aside class="panel">
-      <h1>RedGifs BPM Game</h1>
-
-      <label>Niche / tag</label>
-      <input id="tag" list="tags" placeholder="e.g. cosplay, blonde, fitness" />
-      <datalist id="tags">
-        <option value="cosplay"></option>
-        <option value="fitness"></option>
-        <option value="blonde"></option>
-        <option value="brunette"></option>
-        <option value="tattoo"></option>
-        <option value="roleplay"></option>
-        <option value="massage"></option>
-        <option value="cute"></option>
-        <option value="amateur"></option>
-      </datalist>
-
-      <label>Difficulty</label>
-      <select id="difficulty">
-        <option value="1">1 - Easy</option>
-        <option value="2">2 - Normal</option>
-        <option value="3" selected>3 - Medium</option>
-        <option value="4">4 - Hard</option>
-        <option value="5">5 - Extreme</option>
-      </select>
-
-      <div class="row">
+    <div class="card">
+      <h1>BPM GIF Game</h1>
+      <div class="grid">
         <div>
-          <label>Play time (min)</label>
-          <input id="minutes" type="number" min="1" max="180" value="10" />
+          <label>Niche / tags</label>
+          <input id="tags" placeholder="example: anime, goth, cosplay" />
         </div>
         <div>
-          <label>GIFs to preload</label>
-          <input id="count" type="number" min="5" max="50" value="12" />
+          <label>Difficulty</label>
+          <select id="difficulty">
+            <option value="1">1 - Easy</option>
+            <option value="2">2 - Normal</option>
+            <option value="3" selected>3 - Medium</option>
+            <option value="4">4 - Hard</option>
+            <option value="5">5 - Extreme</option>
+          </select>
+        </div>
+        <div>
+          <label>Total play time (minutes)</label>
+          <input id="minutes" type="number" min="1" value="10" />
+        </div>
+        <div>
+          <label>Preload GIFs</label>
+          <input id="preload" type="number" min="1" max="20" value="5" />
+        </div>
+        <div style="grid-column:1/-1">
+          <label>Cloudflare Worker URL</label>
+          <input id="proxy" placeholder="https://your-worker-name.workers.dev" />
         </div>
       </div>
+      <div class="row" style="margin-top:12px">
+        <button id="startBtn">Start</button>
+        <button class="secondary" id="stopBtn" disabled>Stop</button>
+      </div>
+      <div class="status" id="status" style="margin-top:10px">Idle</div>
+      <div class="small">Tip: set the Worker URL first, then click Start.</div>
+    </div>
 
-      <button id="start">Start</button>
-      <button id="stop" class="secondary">Stop</button>
-
-      <div class="meta">
-        <div><b>Status:</b> <span id="status">Idle</span></div>
-        <div><b>BPM:</b> <span id="bpm">—</span></div>
-        <div><b>Remaining:</b> <span id="remaining">—</span></div>
-        <div><b>Current tag:</b> <span id="currentTag">—</span></div>
+    <div class="top">
+      <div class="card metronome">
+        <div class="circle" id="circle">
+          <div class="needle" id="needle"></div>
+          <div class="center-dot"></div>
+        </div>
+        <div class="bpm" id="bpm">--</div>
       </div>
 
-      <p class="small">
-        If autoplay is blocked, click Start once. Video starts muted; you can unmute after.
-      </p>
-    </aside>
-
-    <main class="stage">
-      <video id="player" autoplay muted playsinline loop></video>
-      <div class="small" id="title"></div>
-    </main>
+      <div class="card player">
+        <div class="gifbox" id="gifbox">GIF appears here</div>
+        <div class="bar"><div class="fill" id="progress"></div></div>
+        <div class="meta">
+          <div>Time left: <span id="timeLeft">--:--</span></div>
+          <div>GIF: <span id="gifNum">0</span></div>
+          <div>Beat: <span id="beatNum">0</span></div>
+        </div>
+      </div>
+    </div>
   </div>
 
-  <div class="overlay"><div class="chip" id="beat">0</div></div>
-
 <script>
-const REDGIFS_SEARCH = "https://www.redgifs.com/v2/gifs/search?search_text=";
-const REDGIFS_TAGS = [
-  "cosplay","fitness","blonde","brunette","tattoo","roleplay","massage","cute","amateur"
-];
+const $ = id => document.getElementById(id);
+const state = {
+  running: false,
+  timer: null,
+  beatTimer: null,
+  gifs: [],
+  current: 0,
+  beats: 0,
+  totalBeats: 0,
+  startedAt: 0,
+  endAt: 0,
+  currentBpm: 0
+};
 
-const el = id => document.getElementById(id);
-const player = el("player");
+const diffMap = {
+  1: [60, 80, 0.7],
+  2: [75, 100, 0.55],
+  3: [90, 120, 0.45],
+  4: [110, 145, 0.30],
+  5: [130, 180, 0.18]
+};
 
-let timer = null;
-let beatTimer = null;
-let endAt = 0;
-let pool = [];
-let index = 0;
-let running = false;
-let currentBpm = 120;
-
-function bpmForDifficulty(d) {
-  // weighted toward lower BPM on easy, higher BPM on hard
-  const ranges = {
-    1: [50, 110, 0.70],
-    2: [70, 130, 0.60],
-    3: [90, 150, 0.50],
-    4: [110, 170, 0.40],
-    5: [130, 190, 0.30]
-  };
-  const [min, max, bias] = ranges[d];
-  const low = min + (max - min) * 0.25;
-  const high = max - (max - min) * 0.15;
-  return Math.round(Math.random() < bias
-    ? (min + Math.random() * (low - min))
-    : (low + Math.random() * (high - low))
-  );
+function pickBpm(diff) {
+  const [min, max, bias] = diffMap[diff];
+  const r = Math.random();
+  const weighted = Math.pow(r, bias);
+  return Math.round(min + (max - min) * weighted);
 }
 
-async function fetchGifs(tag, count) {
-  const url = REDGIFS_SEARCH + encodeURIComponent(tag) + `&count=${count}&order=trending`;
-  const res = await fetch(url, { credentials: "omit" });
-  if (!res.ok) throw new Error("RedGifs request failed");
-  const data = await res.json();
-  const gifs = data.gifs || data.result?.gifs || [];
-  return gifs.map(g => ({
-    id: g.id,
-    title: g.title || g.description || g.id,
-    mp4: g.urls?.hd || g.urls?.sd || g.urls?.silent || g.urls?.mp4,
-    poster: g.urls?.poster || ""
-  })).filter(g => g.mp4);
+function fmtTime(ms) {
+  ms = Math.max(0, ms);
+  const s = Math.floor(ms / 1000);
+  const m = Math.floor(s / 60);
+  const r = String(s % 60).padStart(2, '0');
+  return `${m}:${r}`;
 }
 
-function setStatus(s) { el("status").textContent = s; }
-function setRemaining() {
-  const ms = Math.max(0, endAt - Date.now());
-  const sec = Math.ceil(ms / 1000);
-  el("remaining").textContent = running ? `${Math.floor(sec/60)}:${String(sec%60).padStart(2,"0")}` : "—";
-}
-function nextGif() {
-  if (!running || !pool.length) return stop();
-  const item = pool[index++ % pool.length];
-  currentBpm = bpmForDifficulty(Number(el("difficulty").value));
-  el("bpm").textContent = currentBpm;
-  el("currentTag").textContent = el("tag").value || "trending";
-  el("title").textContent = item.title || item.id;
-
-  player.src = item.mp4;
-  player.play().catch(()=>{});
-
-  const beatMs = 60000 / currentBpm;
-  const beatsPerGif = 4; // change every redgif
-  clearTimeout(timer);
-  timer = setTimeout(nextGif, beatMs * beatsPerGif);
+function setStatus(msg, cls='') {
+  $('status').className = 'status ' + cls;
+  $('status').textContent = msg;
 }
 
 function beatPulse() {
-  let beat = 0;
-  clearInterval(beatTimer);
-  beatTimer = setInterval(() => {
-    if (!running) return;
-    beat = (beat % 4) + 1;
-    el("beat").textContent = beat;
-    el("beat").style.transform = "scale(1.08)";
-    setTimeout(() => el("beat").style.transform = "scale(1)", 120);
-  }, 60000 / currentBpm);
+  $('circle').classList.add('beat');
+  setTimeout(() => $('circle').classList.remove('beat'), 120);
+  const deg = (state.beats % 4) * 90;
+  $('needle').style.transform = `translate(-50%, -100%) rotate(${deg}deg)`;
+  $('beatNum').textContent = state.beats + 1;
+}
+
+function showGif(url) {
+  $('gifbox').innerHTML = `<img src="${url}" alt="gif">`;
+}
+
+async function loadMore() {
+  const proxy = $('proxy').value.trim().replace(/\/$/, '');
+  const tags = encodeURIComponent($('tags').value.trim());
+  if (!proxy) throw new Error('Add your Worker URL first.');
+  const res = await fetch(`${proxy}/search?q=${tags}`);
+  if (!res.ok) throw new Error('Proxy request failed.');
+  const data = await res.json();
+  if (!data?.results?.length) throw new Error('No GIFs returned.');
+  return data.results;
+}
+
+async function ensureGifs(n) {
+  while (state.gifs.length < n && state.running) {
+    const more = await loadMore();
+    state.gifs.push(...more);
+  }
+}
+
+function nextGif() {
+  if (!state.gifs.length) return;
+  const gif = state.gifs[state.current % state.gifs.length];
+  state.current++;
+  $('gifNum').textContent = state.current;
+  if (gif?.url) showGif(gif.url);
 }
 
 async function start() {
   try {
-    const tag = (el("tag").value || "trending").trim();
-    const minutes = Math.max(1, Number(el("minutes").value || 10));
-    const count = Math.max(5, Number(el("count").value || 12));
-    setStatus("Loading...");
-    pool = await fetchGifs(tag, count);
-    if (!pool.length) throw new Error("No gifs found");
-    index = 0;
-    running = true;
-    endAt = Date.now() + minutes * 60 * 1000;
-    setStatus("Playing");
+    state.running = true;
+    state.gifs = [];
+    state.current = 0;
+    state.beats = 0;
+    $('startBtn').disabled = true;
+    $('stopBtn').disabled = false;
+    setStatus('Loading GIFs...', 'good');
+
+    const minutes = Math.max(1, parseInt($('minutes').value || '10', 10));
+    const diff = parseInt($('difficulty').value, 10);
+    const totalMs = minutes * 60 * 1000;
+    state.startedAt = Date.now();
+    state.endAt = state.startedAt + totalMs;
+
+    await ensureGifs(Math.max(3, parseInt($('preload').value || '5', 10)));
     nextGif();
-    beatPulse();
-    setInterval(() => { if (running && Date.now() >= endAt) stop(); }, 500);
-    setInterval(setRemaining, 250);
+
+    const tick = async () => {
+      if (!state.running) return;
+      const now = Date.now();
+      const left = state.endAt - now;
+      $('timeLeft').textContent = fmtTime(left);
+      $('progress').style.width = `${Math.min(100, ((now - state.startedAt) / totalMs) * 100)}%`;
+
+      if (left <= 0) {
+        stop();
+        setStatus('Done.', 'good');
+        return;
+      }
+
+      state.currentBpm = pickBpm(diff);
+      $('bpm').textContent = state.currentBpm;
+      setStatus(`Running at ${state.currentBpm} BPM`);
+
+      const beatMs = 60000 / state.currentBpm;
+      let beatCount = 0;
+
+      clearInterval(state.beatTimer);
+      state.beatTimer = setInterval(async () => {
+        if (!state.running) return;
+        beatPulse();
+        state.beats++;
+        beatCount++;
+
+        if (beatCount % 4 === 0) {
+          nextGif();
+          if (state.gifs.length - state.current < 3) {
+            try { await ensureGifs(state.current + 5); } catch(e) {}
+          }
+        }
+      }, beatMs);
+
+      setTimeout(tick, 4000);
+    };
+
+    tick();
   } catch (e) {
-    setStatus("Error: " + e.message);
+    stop();
+    setStatus(e.message || 'Error', 'error');
   }
 }
 
 function stop() {
-  running = false;
-  clearTimeout(timer);
-  clearInterval(beatTimer);
-  player.pause();
-  player.removeAttribute("src");
-  player.load();
-  el("beat").textContent = "0";
-  el("bpm").textContent = "—";
-  el("remaining").textContent = "—";
-  setStatus("Stopped");
+  state.running = false;
+  clearInterval(state.beatTimer);
+  clearTimeout(state.timer);
+  $('startBtn').disabled = false;
+  $('stopBtn').disabled = true;
 }
 
-el("start").addEventListener("click", start);
-el("stop").addEventListener("click", stop);
-setRemaining();
+$('startBtn').addEventListener('click', start);
+$('stopBtn').addEventListener('click', stop);
 </script>
 </body>
 </html>
