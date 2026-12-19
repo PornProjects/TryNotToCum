@@ -1,1347 +1,220 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Reddit Video Explorer</title>
-<link rel="preconnect" href="https://www.reddit.com" crossorigin>
-
-<style>
-:root {
-  --accent:#36bd83;
-  --bg:#101014;
-  --panel:#1c1b24;
-}
-
-* { box-sizing:border-box; }
-
-body {
-  margin:0;
-  padding:20px 12px;
-  background:var(--bg);
-  color:white;
-  font-family:Arial,sans-serif;
-  text-align:center;
-}
-
-h1 { color:var(--accent); }
-
-.panel {
-  max-width:760px;
-  margin:18px auto;
-  padding:20px;
-  background:var(--panel);
-  border:1px solid #393641;
-  border-radius:16px;
-}
-
-button,input,select {
-  padding:12px;
-  margin:6px;
-  border:0;
-  border-radius:9px;
-  font-size:15px;
-}
-
-button {
-  background:var(--accent);
-  color:#111;
-  font-weight:bold;
-  cursor:pointer;
-}
-
-button:disabled { opacity:.5; }
-
-.secondary {
-  background:#393641;
-  color:white;
-}
-
-.danger {
-  background:#a93249;
-  color:white;
-}
-
-input,select {
-  background:#302e39;
-  color:white;
-}
-
-.grid {
-  display:grid;
-  grid-template-columns:repeat(2,1fr);
-  gap:8px;
-  max-width:430px;
-  margin:12px auto;
-}
-
-.choice {
-  background:#302e39;
-  padding:15px;
-  border-radius:10px;
-  cursor:pointer;
-  border:2px solid transparent;
-}
-
-.choice.selected {
-  border-color:var(--accent);
-}
-
-.choice small {
-  display:block;
-  color:#bbb;
-  margin-top:5px;
-}
-
-.muted { color:#aaa; }
-
-#challenge,#finish { display:none; }
-
-.clock {
-  font-size:52px;
-  font-weight:bold;
-  color:var(--accent);
-  font-variant-numeric:tabular-nums;
-  text-shadow:0 0 18px var(--accent);
-}
-
-.progress {
-  height:13px;
-  background:#393641;
-  border-radius:20px;
-  overflow:hidden;
-  margin:15px 0;
-}
-
-#progress {
-  height:100%;
-  width:0;
-  background:var(--accent);
-  transition:width .2s linear;
-}
-
-.stats {
-  display:flex;
-  justify-content:center;
-  gap:10px;
-  flex-wrap:wrap;
-  margin:18px;
-}
-
-.stat {
-  background:#302e39;
-  padding:13px;
-  border-radius:10px;
-  min-width:105px;
-}
-
-.stat strong {
-  display:block;
-  font-size:21px;
-  color:var(--accent);
-  margin-top:5px;
-}
-
-#bpm {
-  font-size:55px;
-  font-weight:900;
-  color:var(--accent);
-}
-
-#tier {
-  display:inline-block;
-  padding:7px 16px;
-  border-radius:30px;
-  background:var(--accent);
-  color:#111;
-  font-weight:bold;
-}
-
-#beat {
-  width:140px;
-  height:140px;
-  border:5px solid var(--accent);
-  border-radius:50%;
-  margin:22px auto;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  font-size:45px;
-  color:var(--accent);
-  box-shadow:0 0 25px var(--accent);
-}
-
-#beat.pulse {
-  animation:flash .22s ease-out;
-}
-
-@keyframes flash {
-  45% {
-    transform:scale(1.2);
-    background:var(--accent);
-  }
-}
-
-#player {
-  max-width:850px;
-  margin:20px auto;
-}
-
-video {
-  width:100%;
-  max-height:450px;
-  border-radius:12px;
-  background:black;
-}
-
-.legend {
-  display:flex;
-  justify-content:center;
-  gap:13px;
-  flex-wrap:wrap;
-  margin:15px;
-  font-size:13px;
-}
-
-.dot {
-  display:inline-block;
-  width:10px;
-  height:10px;
-  border-radius:50%;
-  margin-right:4px;
-}
-
-@media(max-width:550px) {
-  video { max-height:260px; }
-  .clock { font-size:42px; }
-}
-</style>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>RedGifs BPM Game</title>
+  <style>
+    :root { --bg:#0b0b10; --panel:#151520; --text:#f3f3f7; --muted:#9b9bb0; --accent:#ff4d7d; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family:system-ui,sans-serif; background:var(--bg); color:var(--text); }
+    .wrap { display:grid; grid-template-columns: 360px 1fr; min-height:100vh; }
+    .panel { padding:18px; background:var(--panel); border-right:1px solid #24243a; }
+    .panel h1 { margin:0 0 14px; font-size:22px; }
+    label { display:block; margin:12px 0 6px; color:var(--muted); font-size:13px; }
+    input, select, button {
+      width:100%; padding:12px; border-radius:12px; border:1px solid #2b2b44;
+      background:#10101a; color:var(--text); font-size:15px;
+    }
+    button { cursor:pointer; background:var(--accent); border:none; font-weight:700; margin-top:14px; }
+    button.secondary { background:#26263a; }
+    .row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .meta { margin-top:12px; padding:12px; border:1px solid #2b2b44; border-radius:12px; background:#10101a; }
+    .meta div { margin:4px 0; color:var(--muted); }
+    .meta b { color:var(--text); }
+    .stage { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:18px; }
+    video { width:min(100%, 1100px); max-height:78vh; background:#000; border-radius:18px; }
+    .overlay {
+      position:fixed; inset:0; pointer-events:none; display:flex; align-items:flex-start; justify-content:flex-end;
+      padding:18px; font-weight:800; font-size:28px; color:#fff;
+    }
+    .chip { background:rgba(0,0,0,.35); padding:10px 14px; border-radius:999px; backdrop-filter: blur(10px); }
+    .small { font-size:12px; color:var(--muted); }
+  </style>
 </head>
-
 <body>
+  <div class="wrap">
+    <aside class="panel">
+      <h1>RedGifs BPM Game</h1>
 
-<!-- ==========================
-     SETUP SCREEN
-=========================== -->
+      <label>Niche / tag</label>
+      <input id="tag" list="tags" placeholder="e.g. cosplay, blonde, fitness" />
+      <datalist id="tags">
+        <option value="cosplay"></option>
+        <option value="fitness"></option>
+        <option value="blonde"></option>
+        <option value="brunette"></option>
+        <option value="tattoo"></option>
+        <option value="roleplay"></option>
+        <option value="massage"></option>
+        <option value="cute"></option>
+        <option value="amateur"></option>
+      </datalist>
 
-<section id="setup">
+      <label>Difficulty</label>
+      <select id="difficulty">
+        <option value="1">1 - Easy</option>
+        <option value="2">2 - Normal</option>
+        <option value="3" selected>3 - Medium</option>
+        <option value="4">4 - Hard</option>
+        <option value="5">5 - Extreme</option>
+      </select>
 
-<h1>🎲 REDDIT VIDEO EXPLORER</h1>
-<p class="muted">Choose a subreddit for your randomized session</p>
+      <div class="row">
+        <div>
+          <label>Play time (min)</label>
+          <input id="minutes" type="number" min="1" max="180" value="10" />
+        </div>
+        <div>
+          <label>GIFs to preload</label>
+          <input id="count" type="number" min="5" max="50" value="12" />
+        </div>
+      </div>
 
-<div class="panel">
+      <button id="start">Start</button>
+      <button id="stop" class="secondary">Stop</button>
 
-<h3>Session duration</h3>
+      <div class="meta">
+        <div><b>Status:</b> <span id="status">Idle</span></div>
+        <div><b>BPM:</b> <span id="bpm">—</span></div>
+        <div><b>Remaining:</b> <span id="remaining">—</span></div>
+        <div><b>Current tag:</b> <span id="currentTag">—</span></div>
+      </div>
 
-<div class="grid" id="durations">
-  <div class="choice selected" data-value="5">5 minutes</div>
-  <div class="choice" data-value="10">10 minutes</div>
-  <div class="choice" data-value="15">15 minutes</div>
-  <div class="choice" data-value="20">20 minutes</div>
-  <div class="choice" data-value="30">30 minutes</div>
-  <div class="choice" data-value="45">45 minutes</div>
-</div>
+      <p class="small">
+        If autoplay is blocked, click Start once. Video starts muted; you can unmute after.
+      </p>
+    </aside>
 
-<h3>Difficulty</h3>
-
-<div class="grid" id="levels">
-
-  <div class="choice selected" data-value="easy">
-    🟢 Easy
-    <small>Mostly green</small>
+    <main class="stage">
+      <video id="player" autoplay muted playsinline loop></video>
+      <div class="small" id="title"></div>
+    </main>
   </div>
 
-  <div class="choice" data-value="medium">
-    🟡 Medium
-    <small>Mixed colors</small>
-  </div>
-
-  <div class="choice" data-value="hard">
-    🔴 Hard
-    <small>More red</small>
-  </div>
-
-  <div class="choice" data-value="ultimate">
-    🟣 Ultimate
-    <small>Mostly purple</small>
-  </div>
-
-</div>
-
-<h3>Subreddit</h3>
-<input id="subreddit" maxlength="23" placeholder="videos or r/videos" aria-label="Reddit subreddit">
-
-<h3>Metronome volume</h3>
-<input id="volume" type="range" min="0" max="100" value="35">
-
-<p>
-<label>
-<input type="checkbox" id="sound" checked>
-Enable sound
-</label>
-</p>
-
-<p>
-<label>
-<input type="checkbox" id="visual" checked>
-Enable visual effects
-</label>
-</p>
-
-<p>
-<label>
-<input type="checkbox" id="age">
-I confirm I am 18 or older
-</label>
-</p>
-
-<button onclick="start()">START SESSION</button>
-
-</div>
-</section>
-
-
-<!-- ==========================
-     SESSION SCREEN
-=========================== -->
-
-<section id="challenge">
-
-<h1>SESSION ACTIVE</h1>
-<p id="sourceLabel" class="muted"></p>
-
-<div class="panel">
-
-<p class="muted">TIME REMAINING</p>
-
-<div class="clock" id="clock">05:00</div>
-
-<div class="progress">
-  <div id="progress"></div>
-</div>
-
-<div class="stats">
-
-<div class="stat">
-Elapsed
-<strong id="elapsed">00:00</strong>
-</div>
-
-<div class="stat">
-Videos
-<strong id="count">0</strong>
-</div>
-
-<div class="stat">
-Next
-<strong id="clipLeft">--</strong>
-</div>
-
-</div>
-
-<hr>
-
-<h3>METRONOME</h3>
-
-<div id="tier">GREEN</div>
-<div id="bpm">-- BPM</div>
-<div id="beat">♪</div>
-
-<p id="beatInfo" class="muted">Waiting...</p>
-
-<div class="legend">
-  <span><i class="dot" style="background:#36bd83"></i>Green</span>
-  <span><i class="dot" style="background:#e5ac39"></i>Orange</span>
-  <span><i class="dot" style="background:#f05252"></i>Red</span>
-  <span><i class="dot" style="background:#a855f7"></i>Purple</span>
-</div>
-
-<button class="secondary" onclick="toggleSound()" id="soundButton">
-🔊 SOUND ON
-</button>
-
-<hr>
-
-<h3 id="videoTitle">Loading...</h3>
-
-<p id="loading">Preparing video...</p>
-
-<div id="player"></div>
-
-<p id="status" class="muted"></p>
-
-<button class="secondary" onclick="pause()" id="pauseButton">
-PAUSE
-</button>
-
-<button class="secondary" onclick="resume()" id="resumeButton" hidden>
-RESUME
-</button>
-
-<button class="danger" onclick="end()">END SESSION</button>
-
-</div>
-</section>
-
-
-<!-- ==========================
-     FINISH SCREEN
-=========================== -->
-
-<section id="finish">
-
-<div class="panel">
-<h1>SESSION COMPLETE</h1>
-<h2 id="finishTitle"></h2>
-<p id="finishStats"></p>
-<button onclick="reset()">NEW SESSION</button>
-</div>
-
-</section>
-
+  <div class="overlay"><div class="chip" id="beat">0</div></div>
 
 <script>
-
-// =================================
-// DIFFICULTY SETTINGS
-// =================================
-
-const LEVELS = {
-
-easy: {
- start:[78,17,4,1],
- end:[42,32,19,7]
-},
-
-medium: {
- start:[35,45,17,3],
- end:[12,38,35,15]
-},
-
-hard: {
- start:[12,33,40,15],
- end:[4,18,43,35]
-},
-
-ultimate: {
- start:[3,12,40,45],
- end:[1,5,24,70]
-}
-
-};
-
-
-// =================================
-// COLOR TIERS
-// =================================
-
-const TIERS = [
-
- {
-  name:"GREEN",
-  color:"#36bd83",
-  min:60,
-  max:89
- },
-
- {
-  name:"ORANGE",
-  color:"#e5ac39",
-  min:90,
-  max:119
- },
-
- {
-  name:"RED",
-  color:"#f05252",
-  min:120,
-  max:149
- },
-
- {
-  name:"PURPLE",
-  color:"#a855f7",
-  min:150,
-  max:180
- }
-
+const REDGIFS_SEARCH = "https://www.redgifs.com/v2/gifs/search?search_text=";
+const REDGIFS_TAGS = [
+  "cosplay","fitness","blonde","brunette","tattoo","roleplay","massage","cute","amateur"
 ];
 
+const el = id => document.getElementById(id);
+const player = el("player");
 
-// =================================
-// GLOBAL STATE
-// =================================
+let timer = null;
+let beatTimer = null;
+let endAt = 0;
+let pool = [];
+let index = 0;
+let running = false;
+let currentBpm = 120;
 
-let duration=5;
-let difficulty="easy";
-
-let total=300;
-let remaining=300;
-let deadline=0;
-
-let count=0;
-
-let running=false;
-let paused=false;
-let loadingVideo=false;
-
-let audio=null;
-
-let beatTimer=null;
-let sessionTimer=null;
-let clipTimer=null;
-
-let beatNumber=0;
-let bpm=70;
-let currentTier=0;
-let beatsUntilChange=0;
-
-let soundOn=true;
-let visualOn=true;
-
-let generation=0;
-
-// Video preloading state
-let nextVideoPromise=null;
-let recentVideos=new Set();
-let videoQueue=[];
-let subreddit="";
-let redditAfter=null;
-let redditFeedExhausted=false;
-let warmedPlayerOrigins=new Set();
-
-let clipDeadline=0;
-let pausedClipRemaining=0;
-
-
-// =================================
-// HELPER FUNCTIONS
-// =================================
-
-function randomInt(min,max) {
- return Math.floor(
-  Math.random()*(max-min+1)
- )+min;
-}
-
-function warmPlayerConnection(url) {
- const origin=url.origin;
-
- if(warmedPlayerOrigins.has(origin)) return;
-
- warmedPlayerOrigins.add(origin);
-
- const preconnect=document.createElement("link");
- preconnect.rel="preconnect";
- preconnect.href=origin;
- preconnect.crossOrigin="anonymous";
- document.head.appendChild(preconnect);
-}
-
-function format(seconds) {
-
- const m=Math.floor(seconds/60);
- const s=seconds%60;
-
- return String(m).padStart(2,"0")
-  +":"+String(s).padStart(2,"0");
-
-}
-
-
-// =================================
-// SETUP SELECTORS
-// =================================
-
-document.querySelectorAll(
- "#durations .choice"
-).forEach(el=>{
-
- el.onclick=()=>{
-
-  document.querySelectorAll(
-   "#durations .choice"
-  ).forEach(x=>
-   x.classList.remove("selected")
-  );
-
-  el.classList.add("selected");
-
-  duration=Number(el.dataset.value);
-
- };
-
-});
-
-
-document.querySelectorAll(
- "#levels .choice"
-).forEach(el=>{
-
- el.onclick=()=>{
-
-  document.querySelectorAll(
-   "#levels .choice"
-  ).forEach(x=>
-   x.classList.remove("selected")
-  );
-
-  el.classList.add("selected");
-
-  difficulty=el.dataset.value;
-
- };
-
-});
-
-
-// =================================
-// REDDIT VIDEO FEED
-// =================================
-
-function shuffle(array) {
- for(let i=array.length-1;i>0;i--) {
-  const j=randomInt(0,i);
-  [array[i],array[j]]=[array[j],array[i]];
- }
- return array;
-}
-
-function getRedditListing(url) {
- return new Promise((resolve,reject)=>{
-  const callbackName=
-   "redditJsonp_"+Date.now()+"_"+randomInt(0,999999);
-  const requestUrl=new URL(url);
-  const script=document.createElement("script");
-  let timeout;
-
-  const cleanup=()=>{
-   clearTimeout(timeout);
-   delete window[callbackName];
-   script.remove();
+function bpmForDifficulty(d) {
+  // weighted toward lower BPM on easy, higher BPM on hard
+  const ranges = {
+    1: [50, 110, 0.70],
+    2: [70, 130, 0.60],
+    3: [90, 150, 0.50],
+    4: [110, 170, 0.40],
+    5: [130, 190, 0.30]
   };
-
-  window[callbackName]=result=>{
-   cleanup();
-   resolve(result);
-  };
-
-  script.onerror=()=>{
-   cleanup();
-   reject(new Error(
-    "Reddit's feed request was blocked or failed."
-   ));
-  };
-
-  requestUrl.searchParams.set("jsonp",callbackName);
-  script.src=requestUrl.href;
-  timeout=setTimeout(()=>{
-   cleanup();
-   reject(new Error(
-    "Reddit's feed request timed out."
-   ));
-  },15000);
-
-  document.head.appendChild(script);
- });
-}
-
-async function getSubredditVideos() {
- const url=new URL(
-  "https://www.reddit.com/r/"+
-  encodeURIComponent(subreddit)+
-  "/hot.json"
- );
-
- url.searchParams.set("limit","100");
- url.searchParams.set("raw_json","1");
-
- if(redditAfter) {
-  url.searchParams.set("after",redditAfter);
- }
-
- // Reddit's public listing does not allow cross-origin fetches from Pages.
- const result=await getRedditListing(url);
- const listing=result?.data;
-
- if(!Array.isArray(listing?.children)) {
-  throw new Error("Reddit returned an invalid video listing.");
- }
-
- redditAfter=listing.after||null;
-
- return listing.children.flatMap(child=>{
-  const post=child?.data;
-  const redditVideo=
-   post?.secure_media?.reddit_video||
-   post?.media?.reddit_video;
-  const url=redditVideo?.fallback_url;
-
-  if(!post||!url) return [];
-
-  let videoUrl;
-
-  try {
-   videoUrl=new URL(url);
-  } catch {
-   return [];
-  }
-
-  if(videoUrl.protocol!=="https:"||
-     videoUrl.hostname!=="v.redd.it") {
-   return [];
-  }
-
-  return [{
-   id:String(post.id),
-   title:post.title||"Reddit video",
-   embed_url:videoUrl.href,
-   duration_seconds:redditVideo.duration
-  }];
- });
-}
-
-async function fetchRandomVideo() {
- let pagesChecked=0;
-
- if(redditFeedExhausted) {
-  redditAfter=null;
-  redditFeedExhausted=false;
- }
-
- while(!videoQueue.length&&pagesChecked<3) {
-  const videos=await getSubredditVideos();
-  pagesChecked++;
-  redditFeedExhausted=!redditAfter;
-
-  videoQueue=shuffle(videos.filter(video=>
-   !recentVideos.has(video.id)
-  ));
-
-  if(redditFeedExhausted) break;
- }
-
- if(!videoQueue.length) {
-  throw new Error(
-   "No new Reddit-hosted videos found in r/"+
-   subreddit+". Try a subreddit with more video posts."
-  );
- }
-
- const video=videoQueue.shift();
- recentVideos.add(video.id);
-
- if(recentVideos.size>30) {
-  recentVideos.delete(recentVideos.values().next().value);
- }
-
- const videoUrl=new URL(video.embed_url);
- warmPlayerConnection(videoUrl);
-
- return video;
-}
-
-
-// =================================
-// BACKGROUND PRELOADING
-// =================================
-
-// This fetches the next video's metadata
-// before the current video finishes.
-//
-// It prevents waiting for the API request
-// every time the player changes.
-
-function prefetchNextVideo() {
-
- if(!nextVideoPromise) {
-
-  nextVideoPromise=fetchRandomVideo();
-
-  nextVideoPromise.catch(error=>{
-
-   console.warn("Video prefetch failed:",error);
-
-   nextVideoPromise=null;
-
-  });
-
- }
-
- return nextVideoPromise;
-
-}
-
-
-// =================================
-// END OF PART 1
-//
-// PART 2 CONTINUES INSIDE THIS
-// SAME SCRIPT ELEMENT.
-//
-// DO NOT ADD ANOTHER <script> TAG.
-// =================================
-
-// =================================
-// PROGRESSION
-// =================================
-
-function getProgress() {
-  return Math.min(
-    1,
-    Math.max(0,(total-remaining)/total)
+  const [min, max, bias] = ranges[d];
+  const low = min + (max - min) * 0.25;
+  const high = max - (max - min) * 0.15;
+  return Math.round(Math.random() < bias
+    ? (min + Math.random() * (low - min))
+    : (low + Math.random() * (high - low))
   );
 }
 
-function getWeights() {
-  const config=LEVELS[difficulty];
-  const progress=getProgress();
-
-  return config.start.map((weight,i)=>
-    weight*(1-progress)+config.end[i]*progress
-  );
+async function fetchGifs(tag, count) {
+  const url = REDGIFS_SEARCH + encodeURIComponent(tag) + `&count=${count}&order=trending`;
+  const res = await fetch(url, { credentials: "omit" });
+  if (!res.ok) throw new Error("RedGifs request failed");
+  const data = await res.json();
+  const gifs = data.gifs || data.result?.gifs || [];
+  return gifs.map(g => ({
+    id: g.id,
+    title: g.title || g.description || g.id,
+    mp4: g.urls?.hd || g.urls?.sd || g.urls?.silent || g.urls?.mp4,
+    poster: g.urls?.poster || ""
+  })).filter(g => g.mp4);
 }
 
-function chooseTier() {
-  const weights=getWeights();
-  const sum=weights.reduce((a,b)=>a+b,0);
+function setStatus(s) { el("status").textContent = s; }
+function setRemaining() {
+  const ms = Math.max(0, endAt - Date.now());
+  const sec = Math.ceil(ms / 1000);
+  el("remaining").textContent = running ? `${Math.floor(sec/60)}:${String(sec%60).padStart(2,"0")}` : "—";
+}
+function nextGif() {
+  if (!running || !pool.length) return stop();
+  const item = pool[index++ % pool.length];
+  currentBpm = bpmForDifficulty(Number(el("difficulty").value));
+  el("bpm").textContent = currentBpm;
+  el("currentTag").textContent = el("tag").value || "trending";
+  el("title").textContent = item.title || item.id;
 
-  let roll=Math.random()*sum;
+  player.src = item.mp4;
+  player.play().catch(()=>{});
 
-  for(let i=0;i<weights.length;i++) {
-    roll-=weights[i];
-    if(roll<=0) return i;
-  }
-
-  return 0;
+  const beatMs = 60000 / currentBpm;
+  const beatsPerGif = 4; // change every redgif
+  clearTimeout(timer);
+  timer = setTimeout(nextGif, beatMs * beatsPerGif);
 }
 
-
-// =================================
-// COLOR UPDATE
-// =================================
-
-function updateColor() {
-  const color=TIERS[currentTier].color;
-
-  document.documentElement.style.setProperty(
-    "--accent",color
-  );
-
-  document.getElementById("tier").textContent=
-    TIERS[currentTier].name;
+function beatPulse() {
+  let beat = 0;
+  clearInterval(beatTimer);
+  beatTimer = setInterval(() => {
+    if (!running) return;
+    beat = (beat % 4) + 1;
+    el("beat").textContent = beat;
+    el("beat").style.transform = "scale(1.08)";
+    setTimeout(() => el("beat").style.transform = "scale(1)", 120);
+  }, 60000 / currentBpm);
 }
-
-
-// =================================
-// AUDIO INITIALIZATION
-// =================================
-
-async function initializeAudio() {
-  const AC=window.AudioContext||
-    window.webkitAudioContext;
-
-  if(!AC) throw new Error("Audio unavailable");
-
-  if(!audio) audio=new AC();
-
-  if(audio.state!=="running") {
-    await audio.resume();
-  }
-}
-
-
-// =================================
-// METRONOME SOUND
-// =================================
-
-function playBeep() {
-  if(!soundOn||!audio||audio.state!=="running") return;
-
-  const oscillator=audio.createOscillator();
-  const gain=audio.createGain();
-
-  const now=audio.currentTime;
-
-  oscillator.type="sine";
-  oscillator.frequency.value=
-    beatNumber%4===0?1100:750;
-
-  const volume=
-    Number(document.getElementById("volume").value)/100;
-
-  gain.gain.setValueAtTime(
-    Math.max(.0001,volume*.2),now
-  );
-
-  gain.gain.exponentialRampToValueAtTime(
-    .0001,now+.12
-  );
-
-  oscillator.connect(gain);
-  gain.connect(audio.destination);
-
-  oscillator.start(now);
-  oscillator.stop(now+.13);
-}
-
-
-// =================================
-// VARIABLE METRONOME
-// =================================
-
-function changeTempo() {
-  currentTier=chooseTier();
-
-  const tier=TIERS[currentTier];
-
-  bpm=randomInt(tier.min,tier.max);
-
-  beatsUntilChange=randomInt(2,6);
-
-  updateColor();
-}
-
-function scheduleBeat() {
-  if(!running||paused) return;
-
-  if(beatsUntilChange<=0) {
-    changeTempo();
-  }
-
-  document.getElementById("bpm").textContent=
-    bpm+" BPM";
-
-  document.getElementById("beatInfo").textContent=
-    "Beat "+(beatNumber%4+1)+" / 4";
-
-  if(visualOn) {
-    const el=document.getElementById("beat");
-
-    el.textContent=beatNumber%4===0?"●":"♪";
-
-    el.classList.remove("pulse");
-    void el.offsetWidth;
-    el.classList.add("pulse");
-  }
-
-  playBeep();
-
-  beatNumber++;
-  beatsUntilChange--;
-
-  beatTimer=setTimeout(
-    scheduleBeat,
-    60000/bpm
-  );
-}
-
-function startMetronome() {
-  clearTimeout(beatTimer);
-
-  beatNumber=0;
-  beatsUntilChange=0;
-
-  changeTempo();
-  scheduleBeat();
-}
-
-function stopMetronome() {
-  clearTimeout(beatTimer);
-}
-
-
-// =================================
-// VIDEO PLAYER
-// =================================
-
-async function loadVideo() {
-  if(!running||paused||loadingVideo) return;
-
-  loadingVideo=true;
-
-  const myGeneration=++generation;
-
-  clearTimeout(clipTimer);
-
-  document.getElementById("player").replaceChildren();
-
-  document.getElementById("loading").textContent=
-    "Loading next video...";
-
-  try {
-    // Use the already-prefetched promise.
-    const video=await prefetchNextVideo();
-
-    if(!running||paused||myGeneration!==generation) {
-      return;
-    }
-
-    // Clear consumed promise.
-    nextVideoPromise=null;
-
-    // Start fetching the following video immediately.
-    // This happens while the current video plays.
-    prefetchNextVideo().catch(error=>{
-      console.warn("Background preload failed:",error);
-    });
-
-    const embed=new URL(video.embed_url);
-
-    if(embed.protocol!=="https:"||embed.hostname!=="v.redd.it") {
-      throw new Error("Invalid player URL");
-    }
-
-    const frame=document.createElement("video");
-    frame.src=embed.href;
-    frame.controls=true;
-    frame.preload="auto";
-    frame.playsInline=true;
-    frame.addEventListener("loadedmetadata",()=>{
-      if(Number.isFinite(frame.duration)&&frame.duration>0) {
-        frame.currentTime=frame.duration*.75;
-        document.getElementById("loading").textContent=
-          "Video ready.";
-      }
-    },{once:true});
-    frame.addEventListener("ended",()=>{
-      if(running&&!paused) loadVideo();
-    },{once:true});
-
-    document.getElementById("player").appendChild(frame);
-
-    document.getElementById("videoTitle").textContent=
-      video.title||"Random video";
-
-    document.getElementById("status").textContent=
-      "Randomized from r/"+subreddit+".";
-
-    count++;
-
-    document.getElementById("count").textContent=
-      count;
-
-    // Rotate to another video after a random interval.
-    scheduleClip(randomInt(15,30));
-
-  } catch(error) {
-    console.error(error);
-
-    nextVideoPromise=null;
-
-    document.getElementById("loading").textContent=
-      "Couldn't load video";
-
-    document.getElementById("status").textContent=
-      error.message+" Retrying in 15 seconds...";
-
-    if(running&&!paused) {
-      clipTimer=setTimeout(loadVideo,15000);
-    }
-
-  } finally {
-    loadingVideo=false;
-  }
-}
-
-
-// =================================
-// CLIP ROTATION TIMER
-// =================================
-
-function scheduleClip(seconds) {
-  clearTimeout(clipTimer);
-
-  pausedClipRemaining=seconds;
-
-  clipDeadline=Date.now()+seconds*1000;
-
-  document.getElementById("clipLeft").textContent=
-    seconds+"s";
-
-  clipTimer=setTimeout(
-    loadVideo,
-    seconds*1000
-  );
-}
-
-
-// =================================
-// SESSION TIMER
-// =================================
-
-function renderTimer() {
-  if(!running||paused) return;
-
-  remaining=Math.max(
-    0,
-    Math.ceil((deadline-Date.now())/1000)
-  );
-
-  document.getElementById("clock").textContent=
-    format(remaining);
-
-  document.getElementById("elapsed").textContent=
-    format(total-remaining);
-
-  document.getElementById("progress").style.width=
-    ((total-remaining)/total*100)+"%";
-
-  const clipRemaining=Math.max(
-    0,
-    Math.ceil((clipDeadline-Date.now())/1000)
-  );
-
-  document.getElementById("clipLeft").textContent=
-    clipRemaining+"s";
-
-  if(remaining<=0) {
-    finish(true);
-  }
-}
-
-
-// =================================
-// START SESSION
-// =================================
 
 async function start() {
-  if(!document.getElementById("age").checked) {
-    alert("Please confirm you are 18 or older.");
-    return;
-  }
-
-  const subredditInput=
-    document.getElementById("subreddit").value.trim()
-      .replace(/^r\//i,"");
-
-  if(!/^[A-Za-z0-9_]{1,21}$/.test(subredditInput)) {
-    alert("Enter a valid subreddit name, such as videos or r/videos.");
-    return;
-  }
-
   try {
-    await initializeAudio();
-  } catch(error) {
-    alert(error.message);
-    return;
-  }
-
-  total=duration*60;
-  remaining=total;
-
-  deadline=Date.now()+total*1000;
-
-  count=0;
-  subreddit=subredditInput;
-
-  running=true;
-  paused=false;
-  loadingVideo=false;
-
-  generation++;
-
-  nextVideoPromise=null;
-  recentVideos.clear();
-  videoQueue=[];
-  redditAfter=null;
-  redditFeedExhausted=false;
-
-  soundOn=document.getElementById("sound").checked;
-  visualOn=document.getElementById("visual").checked;
-
-  document.getElementById("setup").style.display="none";
-  document.getElementById("challenge").style.display="block";
-  document.getElementById("finish").style.display="none";
-
-  document.getElementById("count").textContent="0";
-  document.getElementById("sourceLabel").textContent=
-    "Videos from r/"+subreddit;
-
-  document.getElementById("clock").textContent=
-    format(total);
-
-  document.getElementById("progress").style.width="0%";
-
-  document.getElementById("pauseButton").hidden=false;
-  document.getElementById("resumeButton").hidden=true;
-
-  document.getElementById("player").replaceChildren();
-
-  startMetronome();
-
-  clearInterval(sessionTimer);
-
-  sessionTimer=setInterval(renderTimer,200);
-
-  renderTimer();
-
-  // Begin fetching first video.
-  loadVideo();
-}
-
-
-// =================================
-// SOUND CONTROL
-// =================================
-
-function toggleSound() {
-  soundOn=!soundOn;
-
-  document.getElementById("soundButton").textContent=
-    soundOn?"🔊 SOUND ON":"🔇 SOUND OFF";
-}
-
-
-// =================================
-// PAUSE
-// =================================
-
-function pause() {
-  if(!running||paused) return;
-
-  renderTimer();
-
-  if(!running) return;
-
-  paused=true;
-
-  clearInterval(sessionTimer);
-  clearTimeout(clipTimer);
-
-  stopMetronome();
-
-  generation++;
-
-  pausedClipRemaining=Math.max(
-    1,
-    Math.ceil((clipDeadline-Date.now())/1000)
-  );
-
-  document.getElementById("player").replaceChildren();
-
-  if(audio&&audio.state==="running") {
-    audio.suspend();
-  }
-
-  document.getElementById("pauseButton").hidden=true;
-  document.getElementById("resumeButton").hidden=false;
-
-  document.getElementById("status").textContent=
-    "Session paused.";
-}
-
-
-// =================================
-// RESUME
-// =================================
-
-async function resume() {
-  if(!running||!paused) return;
-
-  try {
-    if(audio&&audio.state!=="running") {
-      await audio.resume();
-    }
-  } catch(error) {
-    alert("Could not resume audio.");
-    return;
-  }
-
-  paused=false;
-
-  deadline=Date.now()+remaining*1000;
-
-  document.getElementById("pauseButton").hidden=false;
-  document.getElementById("resumeButton").hidden=true;
-
-  startMetronome();
-
-  sessionTimer=setInterval(renderTimer,200);
-
-  // Load the next available video.
-  loadVideo();
-}
-
-
-// =================================
-// FINISH SESSION
-// =================================
-
-function finish(completed) {
-  running=false;
-  paused=false;
-
-  generation++;
-
-  clearInterval(sessionTimer);
-  clearTimeout(clipTimer);
-
-  stopMetronome();
-
-  document.getElementById("player").replaceChildren();
-
-  if(audio&&audio.state==="running") {
-    audio.suspend();
-  }
-
-  document.getElementById("challenge").style.display="none";
-  document.getElementById("finish").style.display="block";
-
-  document.getElementById("finishTitle").textContent=
-    completed?"Session completed!":"Session ended.";
-
-  document.getElementById("finishStats").textContent=
-    format(total-remaining)+" elapsed · "+
-    count+" videos viewed.";
-}
-
-
-// =================================
-// END SESSION
-// =================================
-
-function end() {
-  if(confirm("End session?")) {
-    renderTimer();
-
-    if(running) {
-      finish(false);
-    }
+    const tag = (el("tag").value || "trending").trim();
+    const minutes = Math.max(1, Number(el("minutes").value || 10));
+    const count = Math.max(5, Number(el("count").value || 12));
+    setStatus("Loading...");
+    pool = await fetchGifs(tag, count);
+    if (!pool.length) throw new Error("No gifs found");
+    index = 0;
+    running = true;
+    endAt = Date.now() + minutes * 60 * 1000;
+    setStatus("Playing");
+    nextGif();
+    beatPulse();
+    setInterval(() => { if (running && Date.now() >= endAt) stop(); }, 500);
+    setInterval(setRemaining, 250);
+  } catch (e) {
+    setStatus("Error: " + e.message);
   }
 }
 
-
-// =================================
-// RESET
-// =================================
-
-function reset() {
-  running=false;
-  paused=false;
-  loadingVideo=false;
-
-  generation++;
-
-  clearInterval(sessionTimer);
-  clearTimeout(clipTimer);
-  clearTimeout(beatTimer);
-
-  nextVideoPromise=null;
-
-  if(audio&&audio.state==="running") {
-    audio.suspend();
-  }
-
-  document.getElementById("player").replaceChildren();
-
-  document.getElementById("finish").style.display="none";
-  document.getElementById("challenge").style.display="none";
-  document.getElementById("setup").style.display="block";
+function stop() {
+  running = false;
+  clearTimeout(timer);
+  clearInterval(beatTimer);
+  player.pause();
+  player.removeAttribute("src");
+  player.load();
+  el("beat").textContent = "0";
+  el("bpm").textContent = "—";
+  el("remaining").textContent = "—";
+  setStatus("Stopped");
 }
 
+el("start").addEventListener("click", start);
+el("stop").addEventListener("click", stop);
+setRemaining();
 </script>
 </body>
 </html>
-
