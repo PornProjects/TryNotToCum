@@ -470,7 +470,7 @@
           </label>
           <details class="adv">
             <summary>Advanced: your own CORS proxy (optional)</summary>
-            <p class="hint" style="margin-top:8px">Reddit blocks browsers from reading its JSON directly (CORS), so loads are routed through public CORS proxies automatically — no setup needed. For a reliable route, deploy the proxy worker bundled in this repo (see README) and paste its URL here, e.g. <b>https://my-proxy.example/?url=</b> — the Reddit URL is appended encoded.</p>
+            <p class="hint" style="margin-top:8px">Reddit blocks browsers from reading its JSON the normal way (CORS), so loads first try Reddit's own JSONP feed, then public CORS proxies — no setup needed. For a guaranteed route, deploy the proxy worker bundled in this repo (see README) and paste its URL here, e.g. <b>https://my-proxy.example/?url=</b> — the Reddit URL is appended encoded.</p>
             <input type="url" id="proxyInput" placeholder="https://your-proxy.example/?u=" autocomplete="off" spellcheck="false" />
           </details>
         </div>
@@ -698,18 +698,25 @@ function cleanSub(raw){
   return /^[A-Za-z0-9_]{2,21}$/.test(v) ? v : null;
 }
 /* Reddit's JSON endpoints send no CORS headers, so browsers refuse to read
-   them directly ("Failed to fetch"). Route through public CORS proxies
-   automatically, remember whichever one works for the session, and keep a
-   custom proxy (Advanced field / bundled worker) as first choice. */
+   them directly ("Failed to fetch"). Routes, in order:
+   1. your own proxy (Advanced field / bundled worker), if set
+   2. Reddit JSONP — a <script> load, which CORS does not govern, straight
+      from reddit.com; no third party involved
+   3. public CORS proxies (corsproxy.io, allorigins, corsfix, codetabs,
+      jina reader), then direct as a last resort
+   Whichever route works is remembered for the rest of the session. */
 const PUBLIC_PROXIES=[
   {name:"corsproxy.io", make:t=>"https://corsproxy.io/?url="+encodeURIComponent(t)},
   {name:"allorigins",   make:t=>"https://api.allorigins.win/raw?url="+encodeURIComponent(t)},
-  {name:"codetabs",     make:t=>"https://api.codetabs.com/v1/proxy?quest="+encodeURIComponent(t)}
+  {name:"corsfix",      make:t=>"https://proxy.corsfix.com/?url="+encodeURIComponent(t)},
+  {name:"codetabs",     make:t=>"https://api.codetabs.com/v1/proxy?quest="+encodeURIComponent(t)},
+  {name:"jina reader",  make:t=>"https://r.jina.ai/"+t}
 ];
 function proxyAttempts(target){
   const list=[];
   const custom=(settings.proxy||"").trim();
   if(custom) list.push({name:"your proxy", url: custom.includes("{url}") ? custom.replace("{url}",encodeURIComponent(target)) : custom+encodeURIComponent(target)});
+  list.push({name:"reddit jsonp", jsonp:true});
   for(const p of PUBLIC_PROXIES) list.push({name:p.name, url:p.make(target)});
   list.push({name:"direct", url:target});
   if(s.workingRoute&&!custom){
@@ -718,6 +725,20 @@ function proxyAttempts(target){
   }
   return list;
 }
+let jsonpCounter=0;
+function fetchJsonp(target, timeoutMs=9000){
+  return new Promise((resolve,reject)=>{
+    const cb="__tnc_jsonp_"+(++jsonpCounter);
+    const script=document.createElement("script");
+    let done=false;
+    const cleanup=()=>{ try{ delete window[cb]; }catch{} script.remove(); clearTimeout(to); };
+    const to=setTimeout(()=>{ if(!done){ done=true; cleanup(); reject(new Error("timed out")); } }, timeoutMs);
+    window[cb]=data=>{ if(done) return; done=true; cleanup(); resolve(data); };
+    script.onerror=()=>{ if(!done){ done=true; cleanup(); reject(new Error("script load failed")); } };
+    script.src=target+(target.includes("?")?"&":"?")+"callback="+cb;
+    document.head.appendChild(script);
+  });
+}
 async function fetchWithTimeout(url, ms=12000){
   const ctl=new AbortController();
   const to=setTimeout(()=>ctl.abort(), ms);
@@ -725,26 +746,32 @@ async function fetchWithTimeout(url, ms=12000){
   finally{ clearTimeout(to); }
 }
 async function fetchJson(target){
-  let lastErr=null, seenStatus=null;
+  const failures=[];
+  let seenStatus=null;
   for(const a of proxyAttempts(target)){
     try{
-      const res=await fetchWithTimeout(a.url);
-      const text=await res.text();
-      if(res.status===404||res.status===403||res.status===429) seenStatus=res.status;
-      if(!res.ok){ lastErr=new Error("HTTP "+res.status+" via "+a.name); continue; }
       let json;
-      try{ json=JSON.parse(text); }catch{ lastErr=new Error("non-JSON response via "+a.name); continue; }
-      if(!json||!json.data){ lastErr=new Error("unexpected response via "+a.name); continue; }
+      if(a.jsonp){
+        json=await fetchJsonp(target);
+        if(json&&typeof json.error==="number") seenStatus=json.error;
+      }else{
+        const res=await fetchWithTimeout(a.url);
+        const text=await res.text();
+        if(res.status===404||res.status===403||res.status===429) seenStatus=res.status;
+        if(!res.ok){ failures.push(a.name+": HTTP "+res.status); continue; }
+        try{ json=JSON.parse(text); }catch{ failures.push(a.name+": non-JSON response"); continue; }
+      }
+      if(!json||!json.data){ failures.push(a.name+": unexpected response"); continue; }
       s.workingRoute=a.name;
       return json;
     }catch(e){
-      lastErr = (e&&e.name==="AbortError") ? new Error("timed out via "+a.name) : e;
+      failures.push(a.name+": "+((e&&e.name==="AbortError")?"timed out":(e&&e.message)||"network error"));
     }
   }
   if(seenStatus===404) throw new Error("That subreddit was not found. Check the spelling.");
-  if(seenStatus===403) throw new Error("Reddit is blocking requests right now (403) through every route. Wait a few minutes, add your own proxy under Advanced, or use the demo reel / your own files.");
+  if(seenStatus===403) throw new Error("Reddit is blocking requests right now (403) through every route. Wait a few minutes, deploy the bundled proxy worker (see README), or use the demo reel / your own files.");
   if(seenStatus===429) throw new Error("Reddit is rate-limiting right now (429). Wait a minute and try again.");
-  throw new Error("Couldn't reach Reddit: browsers can't read Reddit's JSON directly (CORS), and the public proxies ("+PUBLIC_PROXIES.map(p=>p.name).join(", ")+") were unreachable just now. Try again, add your own proxy under Advanced, or use the demo reel / your own files."+(lastErr?" ("+lastErr.message+")":""));
+  throw new Error("Couldn't reach Reddit through any route — "+failures.join("; ")+". Try again, deploy the bundled proxy worker (see README), or use the demo reel / your own files.");
 }
 function redditItemsFrom(json, includeImages){
   const kids=json?.data?.children||[]; const out=[];
