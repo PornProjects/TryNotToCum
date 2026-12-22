@@ -26,6 +26,15 @@ jobs:
           node-version: 22
       - name: Fetch subreddit listings
         run: node scripts/fetch-subs.mjs
+        env:
+          # Optional (Settings > Secrets > Actions): a Reddit "script" app
+          # gives the runner a password-grant OAuth token, which Reddit's
+          # datacenter-IP blocks generally allow. Without these the script
+          # falls back to an anonymous installed-client token.
+          REDDIT_CLIENT_ID: ${{ secrets.REDDIT_CLIENT_ID }}
+          REDDIT_CLIENT_SECRET: ${{ secrets.REDDIT_CLIENT_SECRET }}
+          REDDIT_USERNAME: ${{ secrets.REDDIT_USERNAME }}
+          REDDIT_PASSWORD: ${{ secrets.REDDIT_PASSWORD }}
       - name: Commit snapshots
         run: |
           git config user.name "github-actions[bot]"
