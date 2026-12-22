@@ -469,8 +469,8 @@
             <span class="grow">Include images &amp; galleries<small>Off = videos and GIFs only</small></span>
           </label>
           <details class="adv">
-            <summary>Advanced: CORS proxy (only if Reddit blocks loading)</summary>
-            <p class="hint" style="margin-top:8px">If Reddit refuses the request from your browser, run your own proxy and paste its prefix here, e.g. <b>https://my-proxy.example/?u=</b> — the Reddit URL is appended encoded. Leave empty normally.</p>
+            <summary>Advanced: your own CORS proxy (optional)</summary>
+            <p class="hint" style="margin-top:8px">Reddit blocks browsers from reading its JSON directly (CORS), so loads are routed through public CORS proxies automatically — no setup needed. For a reliable route, deploy the proxy worker bundled in this repo (see README) and paste its URL here, e.g. <b>https://my-proxy.example/?url=</b> — the Reddit URL is appended encoded.</p>
             <input type="url" id="proxyInput" placeholder="https://your-proxy.example/?u=" autocomplete="off" spellcheck="false" />
           </details>
         </div>
@@ -672,7 +672,7 @@ const s = {
   beatTimer:null, clipTimer:null, rafId:null,
   clipDurMs:0, clipStartPerf:0, clipRemaining:0,
   audioCtx:null, muted:false,
-  loadToken:0, cdToken:0
+  loadToken:0, cdToken:0, workingRoute:""
 };
 const vid = $("vid"), img = $("img");
 const preVid = document.createElement("video"); preVid.preload="auto"; preVid.muted=true;
@@ -697,16 +697,54 @@ function cleanSub(raw){
   v=v.replace(/^\/+/, "").replace(/^r\//i,"").replace(/\/.*$/,"");
   return /^[A-Za-z0-9_]{2,21}$/.test(v) ? v : null;
 }
+/* Reddit's JSON endpoints send no CORS headers, so browsers refuse to read
+   them directly ("Failed to fetch"). Route through public CORS proxies
+   automatically, remember whichever one works for the session, and keep a
+   custom proxy (Advanced field / bundled worker) as first choice. */
+const PUBLIC_PROXIES=[
+  {name:"corsproxy.io", make:t=>"https://corsproxy.io/?url="+encodeURIComponent(t)},
+  {name:"allorigins",   make:t=>"https://api.allorigins.win/raw?url="+encodeURIComponent(t)},
+  {name:"codetabs",     make:t=>"https://api.codetabs.com/v1/proxy?quest="+encodeURIComponent(t)}
+];
+function proxyAttempts(target){
+  const list=[];
+  const custom=(settings.proxy||"").trim();
+  if(custom) list.push({name:"your proxy", url: custom.includes("{url}") ? custom.replace("{url}",encodeURIComponent(target)) : custom+encodeURIComponent(target)});
+  for(const p of PUBLIC_PROXIES) list.push({name:p.name, url:p.make(target)});
+  list.push({name:"direct", url:target});
+  if(s.workingRoute&&!custom){
+    const i=list.findIndex(a=>a.name===s.workingRoute);
+    if(i>0) list.unshift(list.splice(i,1)[0]);
+  }
+  return list;
+}
+async function fetchWithTimeout(url, ms=12000){
+  const ctl=new AbortController();
+  const to=setTimeout(()=>ctl.abort(), ms);
+  try{ return await fetch(url,{headers:{Accept:"application/json"},credentials:"omit",signal:ctl.signal}); }
+  finally{ clearTimeout(to); }
+}
 async function fetchJson(target){
-  const proxy=(settings.proxy||"").trim();
-  let url=target;
-  if(proxy) url = proxy.includes("{url}") ? proxy.replace("{url}",encodeURIComponent(target)) : proxy+encodeURIComponent(target);
-  const res=await fetch(url,{headers:{Accept:"application/json"},credentials:"omit"});
-  if(res.status===404) throw new Error("That subreddit was not found. Check the spelling.");
-  if(res.status===403) throw new Error("Reddit blocked the request (403). Try again in a bit, use the advanced proxy option, or try the demo reel.");
-  if(res.status===429) throw new Error("Reddit is rate-limiting right now (429). Wait a minute and try again.");
-  if(!res.ok) throw new Error("Reddit returned HTTP "+res.status+".");
-  return res.json();
+  let lastErr=null, seenStatus=null;
+  for(const a of proxyAttempts(target)){
+    try{
+      const res=await fetchWithTimeout(a.url);
+      const text=await res.text();
+      if(res.status===404||res.status===403||res.status===429) seenStatus=res.status;
+      if(!res.ok){ lastErr=new Error("HTTP "+res.status+" via "+a.name); continue; }
+      let json;
+      try{ json=JSON.parse(text); }catch{ lastErr=new Error("non-JSON response via "+a.name); continue; }
+      if(!json||!json.data){ lastErr=new Error("unexpected response via "+a.name); continue; }
+      s.workingRoute=a.name;
+      return json;
+    }catch(e){
+      lastErr = (e&&e.name==="AbortError") ? new Error("timed out via "+a.name) : e;
+    }
+  }
+  if(seenStatus===404) throw new Error("That subreddit was not found. Check the spelling.");
+  if(seenStatus===403) throw new Error("Reddit is blocking requests right now (403) through every route. Wait a few minutes, add your own proxy under Advanced, or use the demo reel / your own files.");
+  if(seenStatus===429) throw new Error("Reddit is rate-limiting right now (429). Wait a minute and try again.");
+  throw new Error("Couldn't reach Reddit: browsers can't read Reddit's JSON directly (CORS), and the public proxies ("+PUBLIC_PROXIES.map(p=>p.name).join(", ")+") were unreachable just now. Try again, add your own proxy under Advanced, or use the demo reel / your own files."+(lastErr?" ("+lastErr.message+")":""));
 }
 function redditItemsFrom(json, includeImages){
   const kids=json?.data?.children||[]; const out=[];
@@ -790,6 +828,7 @@ function loadFiles(){
   return fileItems;
 }
 async function loadItems(force){
+  saveSettings(); // pick up fields changed without a blur/change event yet
   if(!force && s.items.length && s.loadedFor===s.source && !s.dirty) return s.items;
   s.mode="loading"; updateChrome();
   setStatus("Loading clips…");

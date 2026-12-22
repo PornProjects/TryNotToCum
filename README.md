@@ -6,8 +6,8 @@ both when they end and after a random interval, while a metronome BPM ramps
 up over the session. Survive the full timer to bank XP, streaks and
 achievements.
 
-Single file (`index.html`), no build step, no backend, no tracking — settings,
-streaks and presets live in your browser's `localStorage`.
+Single file (`index.html`), no build step, no tracking — settings, streaks
+and presets live in your browser's `localStorage`.
 
 ## Media sources
 
@@ -19,12 +19,32 @@ streaks and presets live in your browser's `localStorage`.
 | **My URLs** | Paste one media URL per line (mp4/webm/gif/jpg…). |
 | **GIF search** | Searches the free Openverse media index — no account or API key needed. |
 
-Subreddits with no native Reddit video posts, private/restricted communities,
-or Reddit rate limits can prevent clips from loading. If Reddit blocks the
-request from your browser (403/429), the app tells you what happened; you can
-also paste your own CORS proxy prefix under
-**Advanced: CORS proxy** in the Reddit panel. The demo reel, your files and
-your URLs always work offline of any API.
+Subreddits with no native Reddit video posts or private/restricted
+communities may yield no clips. The demo reel, your files and your URLs
+always work regardless of network.
+
+### Why does Reddit go through proxies? ("Failed to fetch")
+
+Reddit's JSON endpoints send **no CORS headers**, so a browser on any other
+origin (including GitHub Pages) is forbidden from reading the response —
+the fetch simply rejects with `Failed to fetch`. There is no way around
+this from static hosting alone, so the app routes Reddit requests through
+public CORS proxies automatically (corsproxy.io → allorigins → codetabs,
+remembering whichever works for your session). These are free and
+occasionally busy; if all fail, the app says so and suggests the fallbacks.
+
+**For a reliable route, deploy the bundled proxy** (`worker.js`, a ~40-line
+Cloudflare Worker — free tier is plenty):
+
+1. [dash.cloudflare.com](https://dash.cloudflare.com) → **Workers & Pages →
+   Create Worker**, replace the starter code with `worker.js`, deploy.
+   (Or run `npx wrangler deploy` — `wrangler.toml` is included.)
+2. Copy your URL, e.g. `https://trynottocum-proxy.you.workers.dev/?url=`
+3. In the app: **Reddit panel → Advanced: your own CORS proxy**, paste it
+   there. It is tried first on every load.
+
+The worker only proxies `reddit.com` URLs and passes Reddit's status codes
+(403/404/429) through, so errors stay meaningful.
 
 ## Session engine
 
@@ -71,11 +91,13 @@ python3 -m http.server 8000   # then open http://localhost:8000
 ```
 
 or just open `index.html` in a browser, or enable GitHub Pages on this repo.
-Reddit/Openverse requests are made directly from the browser, so keep the
-page online for those sources.
+Reddit requests go through CORS proxies (see above); everything else is
+direct from your browser.
 
 ## Privacy
 
-Nothing is uploaded: media loads straight from Reddit/Openverse/your files
-into your browser, and progress is stored only in `localStorage` on your
-device.
+Nothing is uploaded by this page: media loads from Reddit (via a proxy),
+Openverse, or your own files straight into your browser, and progress is
+stored only in `localStorage` on your device. Note the public CORS proxies
+see the Reddit URLs you fetch; deploy `worker.js` yourself if you prefer
+that traffic to go through your own endpoint.
