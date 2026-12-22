@@ -64,6 +64,20 @@ Cloudflare Worker — free tier is plenty):
 The worker only proxies `reddit.com` URLs and passes Reddit's status codes
 (403/404/429) through, so errors stay meaningful.
 
+### GitHub Actions snapshots (no proxies, no Reddit from your network)
+
+If Reddit blocks your connection/proxies entirely, this repo can fetch
+itself: a scheduled GitHub Action (`.github/workflows/fetch-subs.yml`) runs
+hourly, fetches each subreddit listed in **`subs.txt`** from Reddit
+server-side, and commits playable clips to `data/<sub>.json`. GitHub Pages
+serves those files same-origin, so the page loads them directly — no CORS,
+no proxies, and none of the IP blocks aimed at browsers/proxy services.
+
+- Add a subreddit: edit `subs.txt` (one per line) in the GitHub web UI.
+- Refresh now: **Actions → Fetch subreddit snapshots → Run workflow**.
+- Page order: fresh snapshot (<3h) → live routes → any-age snapshot →
+  archives. Snapshot clips are marked `· snapshot` in their source line.
+
 ## Session engine
 
 - **Difficulty 1–5** — from gentle (60–84 BPM, 20–45s clips) to extreme

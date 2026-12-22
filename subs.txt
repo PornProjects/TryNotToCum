@@ -1,0 +1,12 @@
+# Subreddits fetched hourly by the GitHub Actions snapshot job
+# (.github/workflows/fetch-subs.yml) into data/<sub>.json.
+# One subreddit per line — add yours here and the next hourly run
+# (or a manual Actions -> "Fetch subreddit snapshots" -> Run workflow)
+# will include it. The page loads these snapshots same-origin, so no
+# CORS proxies or Reddit access from your network are needed.
+educationalgifs
+aww
+videos
+natureisfuckinglit
+interestingasfuck
+unexpected
