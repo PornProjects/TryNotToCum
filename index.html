@@ -718,11 +718,12 @@ function cleanSub(raw){
       jina reader), then direct as a last resort
    Whichever route works is remembered for the rest of the session. */
 const PUBLIC_PROXIES=[
-  {name:"corsproxy.io", make:t=>"https://corsproxy.io/?url="+encodeURIComponent(t)},
-  {name:"allorigins",   make:t=>"https://api.allorigins.win/raw?url="+encodeURIComponent(t)},
-  {name:"corsfix",      make:t=>"https://proxy.corsfix.com/?url="+encodeURIComponent(t)},
-  {name:"codetabs",     make:t=>"https://api.codetabs.com/v1/proxy?quest="+encodeURIComponent(t)},
-  {name:"jina reader",  make:t=>"https://r.jina.ai/"+t}
+  {name:"corsproxy.io", make:t=>"https://corsproxy.io/?url="+encodeURIComponent(t), timeout:8000},
+  {name:"allorigins",   make:t=>"https://api.allorigins.win/raw?url="+encodeURIComponent(t), timeout:18000},
+  {name:"corsfix",      make:t=>"https://proxy.corsfix.com/?"+encodeURIComponent(t), timeout:8000},
+  {name:"cors.lol",     make:t=>"https://api.cors.lol/?url="+encodeURIComponent(t), timeout:8000},
+  {name:"codetabs",     make:t=>"https://api.codetabs.com/v1/proxy?quest="+encodeURIComponent(t), timeout:8000},
+  {name:"jina reader",  make:t=>"https://r.jina.ai/"+t, timeout:12000}
 ];
 function proxyAttempts(target){
   const list=[];
@@ -730,8 +731,9 @@ function proxyAttempts(target){
   if(custom) list.push({name:"your proxy", url: custom.includes("{url}") ? custom.replace("{url}",encodeURIComponent(target)) : custom+encodeURIComponent(target)});
   list.push({name:"reddit jsonp", jsonp:true});
   list.push({name:"old reddit jsonp", jsonp:true, host:"old.reddit.com"});
-  for(const p of PUBLIC_PROXIES) list.push({name:p.name, url:p.make(target)});
-  list.push({name:"redlib", url:target.replace("www.reddit.com","redlib.kavin.rocks")});
+  for(const p of PUBLIC_PROXIES) list.push({name:p.name, url:p.make(target), timeout:p.timeout});
+  list.push({name:"redlib", url:target.replace("www.reddit.com","redlib.kavin.rocks"), timeout:8000});
+  list.push({name:"redlib2", url:target.replace("www.reddit.com","redlib.privacyredirect.com"), timeout:8000});
   list.push({name:"direct", url:target});
   if(s.workingRoute&&!custom){
     const i=list.findIndex(a=>a.name===s.workingRoute);
@@ -756,33 +758,64 @@ function fetchJsonp(target, timeoutMs=7000){
 async function fetchWithTimeout(url, ms=8000, opts={}){
   const ctl=new AbortController();
   const to=setTimeout(()=>ctl.abort(), ms);
+  if(opts.signal){ if(opts.signal.aborted) ctl.abort(); else opts.signal.addEventListener("abort",()=>ctl.abort(),{once:true}); }
   try{ return await fetch(url,{...opts,headers:{Accept:"application/json",...(opts.headers||{})},credentials:opts.credentials||"omit",signal:ctl.signal}); }
   finally{ clearTimeout(to); }
 }
 async function fetchJson(target){
   const failures=[];
   let seenStatus=null, seenEmpty=false;
-  for(const a of proxyAttempts(target)){
-    try{
-      let json;
-      if(a.jsonp){
-        json=await fetchJsonp(a.host?target.replace("www.reddit.com",a.host):target);
-        if(json&&typeof json.error==="number") seenStatus=json.error;
-      }else{
-        const res=await fetchWithTimeout(a.url);
-        const text=await res.text();
-        if(res.status===404||res.status===403||res.status===429) seenStatus=res.status;
-        if(!res.ok){ failures.push(a.name+": HTTP "+res.status); continue; }
-        try{ json=JSON.parse(text); }catch{ failures.push(a.name+": non-JSON response"); continue; }
-      }
-      if(!json||!json.data||!Array.isArray(json.data.children)){ failures.push(a.name+": unexpected response"); continue; }
-      if(json.data.children.length===0){ seenEmpty=true; failures.push(a.name+": empty listing"); continue; }
-      s.workingRoute=a.name;
+  const noteStatus=st=>{ if(st===404||st===403||st===429) seenStatus=st; };
+  const controllers=new Map();
+  async function tryRoute(a){
+    if(a.jsonp){
+      const json=await fetchJsonp(a.host?target.replace("www.reddit.com",a.host):target, a.timeout||7000);
+      if(json&&typeof json.error==="number") noteStatus(json.error);
+      if(!json||!json.data||!Array.isArray(json.data.children)) throw new Error("unexpected response");
+      if(json.data.children.length===0){ seenEmpty=true; throw new Error("empty listing"); }
       return json;
-    }catch(e){
-      failures.push(a.name+": "+((e&&e.name==="AbortError")?"timed out":(e&&e.message)||"network error"));
+    }
+    const res=await fetchWithTimeout(a.url, a.timeout||8000, a.controller?{signal:a.controller.signal}:{});
+    const text=await res.text();
+    noteStatus(res.status);
+    if(!res.ok) throw new Error("HTTP "+res.status);
+    let json;
+    try{ json=JSON.parse(text); }catch{ throw new Error("non-JSON response"); }
+    if(!json||!json.data||!Array.isArray(json.data.children)) throw new Error("unexpected response");
+    if(json.data.children.length===0){ seenEmpty=true; throw new Error("empty listing"); }
+    return json;
+  }
+  function routePromise(a){
+    const ctl=new AbortController();
+    controllers.set(a.name,ctl);
+    a.controller=ctl;
+    return tryRoute(a).then(json=>({json,name:a.name})).catch(e=>{ const err=(e instanceof Error)?e:new Error(String(e)); err.routeName=a.name; throw err; });
+  }
+  const describe=e=>((e&&e.routeName)||"?")+": "+(((e&&e.name==="AbortError")?"timed out":(e&&e.message)||"network error"));
+  const attempts=proxyAttempts(target);
+  let result=null;
+  // fast path: your configured proxy, or the route that worked last time
+  const fastIdx=attempts.findIndex(a=>a.name==="your proxy"||a.name===s.workingRoute);
+  if(fastIdx>=0){
+    const a=attempts.splice(fastIdx,1)[0];
+    try{ result=await routePromise(a); }catch(e){ failures.push(describe(e)); }
+  }
+  // JSONP next (no CORS involved, cheap when it works)
+  if(!result){
+    for(const a of attempts.filter(x=>x.jsonp)){
+      try{ result=await routePromise(a); break; }catch(e){ failures.push(describe(e)); }
     }
   }
+  // race every remaining fetch route in parallel; first valid listing wins
+  if(!result){
+    const rest=attempts.filter(a=>!a.jsonp);
+    if(rest.length){
+      try{ result=await Promise.any(rest.map(routePromise)); }
+      catch(agg){ for(const e of (agg&&agg.errors)||[]) failures.push(describe(e)); }
+    }
+  }
+  controllers.forEach(c=>{ try{ c.abort(); }catch{} });
+  if(result){ s.workingRoute=result.name; return result.json; }
   if(seenStatus===404) throw new Error("That subreddit was not found. Check the spelling.");
   if(seenStatus===403) throw new Error("Reddit is blocking requests right now (403) through every route. Wait a few minutes, deploy the bundled proxy worker (see README), or use the demo reel / your own files. ("+failures.join("; ").slice(0,400)+")");
   if(seenStatus===429) throw new Error("Reddit is rate-limiting right now (429). Wait a minute and try again.");
@@ -862,6 +895,28 @@ async function loadReddit(){
   }
   throw new Error("Checked "+checked+" recent posts in r/"+sub+" but none were playable videos/GIFs — they may link to external players or be photos. Try enabling 'Include images', another listing (Top/New), or a busier subreddit.");
 }
+async function fetchJsonThroughRoutes(target){
+  const enc=encodeURIComponent(target);
+  const routes=[
+    {name:"direct", url:target, timeout:10000},
+    {name:"corsfix", url:"https://proxy.corsfix.com/?"+enc, timeout:10000},
+    {name:"allorigins", url:"https://api.allorigins.win/raw?url="+enc, timeout:15000},
+    {name:"codetabs", url:"https://api.codetabs.com/v1/proxy?quest="+enc, timeout:10000},
+    {name:"cors.lol", url:"https://api.cors.lol/?url="+enc, timeout:10000},
+    {name:"corsproxy.io", url:"https://corsproxy.io/?url="+enc, timeout:10000}
+  ];
+  const failures=[];
+  for(const r of routes){
+    try{
+      const res=await fetchWithTimeout(r.url,r.timeout);
+      if(!res.ok){ failures.push(r.name+": HTTP "+res.status); continue; }
+      const j=await res.json().catch(()=>null);
+      if(j) return j;
+      failures.push(r.name+": non-JSON");
+    }catch(e){ failures.push(r.name+": "+(((e&&e.name)==="AbortError")?"timed out":(e&&e.message)||"network error")); }
+  }
+  throw new Error(failures.join("; "));
+}
 async function loadRedditFromArchives(sub){
   const sources=[
     {name:"Arctic Shift", url:"https://arctic-shift.photon-reddit.com/search/posts?subreddit="+encodeURIComponent(sub)+"&limit=100&sort=desc"},
@@ -870,9 +925,7 @@ async function loadRedditFromArchives(sub){
   const seen=new Set(), all=[], failures=[];
   for(const src of sources){
     try{
-      const res=await fetchWithTimeout(src.url,10000);
-      if(!res.ok){ failures.push(src.name+": HTTP "+res.status); continue; }
-      const json=await res.json().catch(()=>null);
+      const json=await fetchJsonThroughRoutes(src.url);
       const posts=Array.isArray(json?.data)?json.data:[];
       const children=posts.map(p=>({data:{
         title:p.title||"Untitled", subreddit:p.subreddit||sub, author:p.author||"",
@@ -931,8 +984,10 @@ async function loadRedgifsSearch(){
   tries.push({url:"https://api.redgifs.com/v1/videos?tags="+encodeURIComponent(q)+"&count=48&order=trending",token:""});
   let lastErr=null;
   const routeUrls=u=>[u,
+    "https://proxy.corsfix.com/?"+encodeURIComponent(u),
     "https://api.codetabs.com/v1/proxy?quest="+encodeURIComponent(u),
     "https://api.allorigins.win/raw?url="+encodeURIComponent(u),
+    "https://api.cors.lol/?url="+encodeURIComponent(u),
     "https://corsproxy.io/?url="+encodeURIComponent(u)];
   for(const tr of tries){
     const urls=routeUrls(tr.url);
