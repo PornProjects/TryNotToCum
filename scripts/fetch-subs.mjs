@@ -1,7 +1,9 @@
 // Fetches recent playable posts for each subreddit in subs.txt and writes
 // data/<sub>.json snapshots that the static page loads same-origin.
-// Runs in GitHub Actions (see .github/workflows/fetch-subs.yml) — the
-// runner's connection to Reddit is independent of any visitor's network.
+// Runs in GitHub Actions (see .github/workflows/fetch-subs.yml). Reddit
+// often 403s datacenter IPs (including GitHub runners), so after direct
+// attempts it falls back to public CORS proxies — server-side fetches are
+// not subject to CORS, so any proxy that can itself reach Reddit works.
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 
 const subs = readFileSync("subs.txt", "utf8")
@@ -12,20 +14,43 @@ const HEADERS = {
   "Accept": "application/json",
 };
 
-async function fetchListing(sub) {
-  let lastErr = null;
-  for (const host of ["old.reddit.com", "www.reddit.com"]) {
-    const url = `https://${host}/r/${sub}/hot.json?limit=100&raw_json=1`;
-    try {
-      const ctl = new AbortController();
-      const to = setTimeout(() => ctl.abort(), 15000);
-      const res = await fetch(url, { headers: HEADERS, signal: ctl.signal });
-      clearTimeout(to);
-      if (!res.ok) { lastErr = new Error(`${host} HTTP ${res.status}`); continue; }
-      return await res.json();
-    } catch (e) { lastErr = e; }
+async function fetchText(url, timeout = 15000) {
+  const ctl = new AbortController();
+  const to = setTimeout(() => ctl.abort(), timeout);
+  try {
+    const res = await fetch(url, { headers: HEADERS, signal: ctl.signal });
+    return { ok: res.ok, status: res.status, text: await res.text() };
+  } finally { clearTimeout(to); }
+}
+
+function parseListing(text, via) {
+  const tryParse = s => { const j = JSON.parse(s); if (j?.data?.children) return j; throw new Error("unexpected shape"); };
+  try { return tryParse(text); } catch {
+    const a = text.indexOf("{"), b = text.lastIndexOf("}");
+    if (a >= 0 && b > a) return tryParse(text.slice(a, b + 1));
+    throw new Error(`${via}: non-JSON response`);
   }
-  throw lastErr || new Error("fetch failed");
+}
+
+async function fetchListing(sub) {
+  const target = `https://www.reddit.com/r/${sub}/hot.json?limit=100&raw_json=1`;
+  const attempts = [
+    ["old.reddit.com", `https://old.reddit.com/r/${sub}/hot.json?limit=100&raw_json=1`, 15000],
+    ["www.reddit.com", target, 15000],
+    ["allorigins", "https://api.allorigins.win/raw?url=" + encodeURIComponent(target), 25000],
+    ["codetabs", "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(target), 15000],
+    ["corsfix", "https://proxy.corsfix.com/?" + target, 15000],
+    ["jina", "https://r.jina.ai/" + target, 25000],
+  ];
+  let lastErr = null;
+  for (const [name, url, timeout] of attempts) {
+    try {
+      const { ok, status, text } = await fetchText(url, timeout);
+      if (!ok) { lastErr = new Error(`${name} HTTP ${status}`); continue; }
+      return { json: parseListing(text, name), via: name };
+    } catch (e) { lastErr = new Error(`${name}: ${e.message || e}`); }
+  }
+  throw lastErr || new Error("all routes failed");
 }
 
 function itemsFrom(json) {
@@ -58,14 +83,15 @@ mkdirSync("data", { recursive: true });
 let failures = 0;
 for (const sub of subs) {
   try {
-    const items = itemsFrom(await fetchListing(sub));
+    const { json, via } = await fetchListing(sub);
+    const items = itemsFrom(json);
     writeFileSync(`data/${sub}.json`, JSON.stringify({ sub, fetchedAt: Date.now(), items }, null, 1));
-    console.log(`${sub}: ${items.length} clips`);
+    console.log(`::notice title=${sub}::${items.length} clips via ${via}`);
     if (!items.length) failures++;
   } catch (e) {
-    console.error(`${sub}: FAILED ${e.message || e}`);
+    console.log(`::error title=${sub}::${e.message || e}`);
     failures++;
   }
 }
-console.log(`done: ${subs.length - failures}/${subs.length} ok`);
+console.log(`::notice title=fetch-subs::done ${subs.length - failures}/${subs.length} ok`);
 process.exit(failures === subs.length ? 1 : 0);
