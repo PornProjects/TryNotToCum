@@ -749,7 +749,7 @@ async function fetchWithTimeout(url, ms=12000){
 }
 async function fetchJson(target){
   const failures=[];
-  let seenStatus=null;
+  let seenStatus=null, seenEmpty=false;
   for(const a of proxyAttempts(target)){
     try{
       let json;
@@ -763,7 +763,8 @@ async function fetchJson(target){
         if(!res.ok){ failures.push(a.name+": HTTP "+res.status); continue; }
         try{ json=JSON.parse(text); }catch{ failures.push(a.name+": non-JSON response"); continue; }
       }
-      if(!json||!json.data){ failures.push(a.name+": unexpected response"); continue; }
+      if(!json||!json.data||!Array.isArray(json.data.children)){ failures.push(a.name+": unexpected response"); continue; }
+      if(json.data.children.length===0){ seenEmpty=true; failures.push(a.name+": empty listing"); continue; }
       s.workingRoute=a.name;
       return json;
     }catch(e){
@@ -773,6 +774,7 @@ async function fetchJson(target){
   if(seenStatus===404) throw new Error("That subreddit was not found. Check the spelling.");
   if(seenStatus===403) throw new Error("Reddit is blocking requests right now (403) through every route. Wait a few minutes, deploy the bundled proxy worker (see README), or use the demo reel / your own files.");
   if(seenStatus===429) throw new Error("Reddit is rate-limiting right now (429). Wait a minute and try again.");
+  if(seenEmpty) throw new Error("Reddit returned empty listings through every route (often a bot-check or rate-limit response). Wait a minute, try the Top listing, deploy the bundled proxy worker (see README), or use the demo reel / your own files.");
   throw new Error("Couldn't reach Reddit through any route — "+failures.join("; ")+". Try again, deploy the bundled proxy worker (see README), or use the demo reel / your own files.");
 }
 function redditItemsFrom(json, includeImages){
@@ -791,6 +793,8 @@ function redditItemsFrom(json, includeImages){
     if(/\.gifv(\?.*)?$/i.test(url)){ out.push({type:"video",src:url.replace(/\.gifv(\?.*)?$/i,".mp4"),poster,title,meta}); continue; }
     if(/\.(mp4|webm|mov)(\?.*)?$/i.test(url)){ out.push({type:"video",src:url,poster,title,meta}); continue; }
     if(/\.gif(\?.*)?$/i.test(url)){ out.push({type:"image",src:url,poster,title,meta}); continue; }
+    const rg=url.match(/redgifs\.com\/(?:watch|ifr)\/([\w-]+)/i);
+    if(rg){ out.push({type:"embed",src:"https://www.redgifs.com/ifr/"+rg[1],poster,title,meta}); continue; }
     const yt=url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{6,})/i);
     if(yt){ out.push({type:"embed",src:"https://www.youtube-nocookie.com/embed/"+yt[1]+"?autoplay=1&rel=0&playsinline=1",poster:"https://i.ytimg.com/vi/"+yt[1]+"/hqdefault.jpg",title,meta}); continue; }
     const st=url.match(/streamable\.com\/(?!e\/)([\w]+)/i);
