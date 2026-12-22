@@ -473,7 +473,7 @@
           </label>
           <details class="adv">
             <summary>Advanced: your own CORS proxy (optional)</summary>
-            <p class="hint" style="margin-top:8px">Reddit blocks browsers from reading its JSON the normal way (CORS), so loads first try Reddit's own JSONP feed, then public CORS proxies — no setup needed. For a guaranteed route, deploy the proxy worker bundled in this repo (see README) and paste its URL here, e.g. <b>https://my-proxy.example/?url=</b> — the Reddit URL is appended encoded.</p>
+            <p class="hint" style="margin-top:8px">Reddit blocks browsers from reading its JSON the normal way (CORS), so loads first try Reddit's own JSONP feed, then public CORS proxies — no setup needed. For a guaranteed route, deploy the proxy worker bundled in this repo (see README) and paste its URL here, e.g. <b>https://my-proxy.example/?url=</b> — the Reddit URL is appended encoded. <a href="https://github.com/PornProjects/TryNotToCum#why-does-reddit-load-indirectly-failed-to-fetch" target="_blank" rel="noopener" style="color:var(--cyan)">Deploy steps</a>.</p>
             <input type="url" id="proxyInput" placeholder="https://your-proxy.example/?u=" autocomplete="off" spellcheck="false" />
           </details>
         </div>
@@ -720,7 +720,8 @@ function cleanSub(raw){
 const PUBLIC_PROXIES=[
   {name:"corsproxy.io", make:t=>"https://corsproxy.io/?url="+encodeURIComponent(t), timeout:8000},
   {name:"allorigins",   make:t=>"https://api.allorigins.win/raw?url="+encodeURIComponent(t), timeout:18000},
-  {name:"corsfix",      make:t=>"https://proxy.corsfix.com/?"+encodeURIComponent(t), timeout:8000},
+  {name:"corsfix",      make:t=>"https://proxy.corsfix.com/?"+t, timeout:8000},
+  {name:"cf demo proxy",make:t=>"https://test.cors.workers.dev/?"+t, timeout:10000},
   {name:"cors.lol",     make:t=>"https://api.cors.lol/?url="+encodeURIComponent(t), timeout:8000},
   {name:"codetabs",     make:t=>"https://api.codetabs.com/v1/proxy?quest="+encodeURIComponent(t), timeout:8000},
   {name:"jina reader",  make:t=>"https://r.jina.ai/"+t, timeout:12000}
@@ -899,7 +900,7 @@ async function fetchJsonThroughRoutes(target){
   const enc=encodeURIComponent(target);
   const routes=[
     {name:"direct", url:target, timeout:10000},
-    {name:"corsfix", url:"https://proxy.corsfix.com/?"+enc, timeout:10000},
+    {name:"corsfix", url:"https://proxy.corsfix.com/?"+target, timeout:10000},
     {name:"allorigins", url:"https://api.allorigins.win/raw?url="+enc, timeout:15000},
     {name:"codetabs", url:"https://api.codetabs.com/v1/proxy?quest="+enc, timeout:10000},
     {name:"cors.lol", url:"https://api.cors.lol/?url="+enc, timeout:10000},
@@ -959,6 +960,33 @@ async function loadGifSearch(){
   if(!out.length) throw new Error("No GIFs found for “"+q+"”. Try a different term.");
   return out;
 }
+async function loadRedgifsFromSite(q){
+  const page="https://www.redgifs.com/search?q="+encodeURIComponent(q);
+  const routes=[page,
+    "https://proxy.corsfix.com/?"+page,
+    "https://api.allorigins.win/raw?url="+encodeURIComponent(page),
+    "https://test.cors.workers.dev/?"+page];
+  let html="";
+  for(const u of routes){
+    try{
+      const r=await fetchWithTimeout(u,10000);
+      if(r.ok){ const tx=await r.text(); if(tx&&/redgifs\.com/.test(tx)){ html=tx; break; } }
+    }catch{}
+  }
+  if(!html) return [];
+  const found=new Map();
+  const re=/https:\/\/media[0-9]*\.redgifs\.com\/([\w-]+)-(hd|sd)\.mp4/g;
+  let m;
+  while((m=re.exec(html))){
+    const slug=m[1], kind=m[2];
+    const cur=found.get(slug)||{};
+    if(kind==="hd"||!cur.src) cur.src=m[0];
+    found.set(slug,cur);
+  }
+  const posterRe=/https:\/\/media[0-9]*\.redgifs\.com\/([\w-]+)-poster\.jpg/g;
+  while((m=posterRe.exec(html))){ const cur=found.get(m[1]); if(cur) cur.poster=m[0]; }
+  return [...found.entries()].map(([slug,v])=>({type:"video",src:v.src,poster:v.poster||"",title:slug.replace(/-/g," "),meta:"Redgifs"})).filter(v=>v.src);
+}
 async function loadRedgifsSearch(){
   const q=($("redgifsQuery").value||"").trim();
   if(!q) throw new Error("Enter a niche or tag to search Redgifs.");
@@ -984,7 +1012,8 @@ async function loadRedgifsSearch(){
   tries.push({url:"https://api.redgifs.com/v1/videos?tags="+encodeURIComponent(q)+"&count=48&order=trending",token:""});
   let lastErr=null;
   const routeUrls=u=>[u,
-    "https://proxy.corsfix.com/?"+encodeURIComponent(u),
+    "https://proxy.corsfix.com/?"+u,
+    "https://test.cors.workers.dev/?"+u,
     "https://api.codetabs.com/v1/proxy?quest="+encodeURIComponent(u),
     "https://api.allorigins.win/raw?url="+encodeURIComponent(u),
     "https://api.cors.lol/?url="+encodeURIComponent(u),
@@ -1001,6 +1030,7 @@ async function loadRedgifsSearch(){
       }catch(e){ lastErr=e; }
     }
   }
+  try{ const scraped=await loadRedgifsFromSite(q); if(scraped.length) return scraped; }catch{}
   throw new Error("Redgifs search didn't respond"+(lastErr?" ("+lastErr.message+")":"")+". Their API may require sign-in right now \u2014 try a Reddit subreddit, the demo reel, or your own files.");
 }
 function loadUrls(){
