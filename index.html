@@ -749,7 +749,7 @@ function fetchJsonp(target, timeoutMs=7000){
     const to=setTimeout(()=>{ if(!done){ done=true; cleanup(); reject(new Error("timed out")); } }, timeoutMs);
     window[cb]=data=>{ if(done) return; done=true; cleanup(); resolve(data); };
     script.onerror=()=>{ if(!done){ done=true; cleanup(); reject(new Error("script load failed")); } };
-    script.src=target+(target.includes("?")?"&":"?")+"callback="+cb;
+    script.src=target+(target.includes("?")?"&":"?")+"callback="+cb+"&jsonp="+cb;
     document.head.appendChild(script);
   });
 }
@@ -784,7 +784,7 @@ async function fetchJson(target){
     }
   }
   if(seenStatus===404) throw new Error("That subreddit was not found. Check the spelling.");
-  if(seenStatus===403) throw new Error("Reddit is blocking requests right now (403) through every route. Wait a few minutes, deploy the bundled proxy worker (see README), or use the demo reel / your own files. ("+failures.join("; ").slice(0,200)+")");
+  if(seenStatus===403) throw new Error("Reddit is blocking requests right now (403) through every route. Wait a few minutes, deploy the bundled proxy worker (see README), or use the demo reel / your own files. ("+failures.join("; ").slice(0,400)+")");
   if(seenStatus===429) throw new Error("Reddit is rate-limiting right now (429). Wait a minute and try again.");
   if(seenEmpty) throw new Error("Reddit returned empty listings through every route (often a bot-check or rate-limit response). Wait a minute, try the Top listing, deploy the bundled proxy worker (see README), or use the demo reel / your own files.");
   throw new Error("Couldn't reach Reddit through any route — "+failures.join("; ")+". Try again, deploy the bundled proxy worker (see README), or use the demo reel / your own files.");
@@ -833,23 +833,61 @@ async function loadReddit(){
   if(!sub) throw new Error("Enter a valid subreddit name, e.g. aww or r/aww.");
   const sort=settings.sort, when=settings.when;
   const seen=new Set(), all=[];
-  let after=null, prevAfter=undefined, checked=0;
-  // always page at least twice; keep going (max 5) while playable clips are sparse
-  for(let page=0; page<5 && (page<2||all.length<30); page++){
-    let u="https://www.reddit.com/r/"+sub+"/"+sort+".json?limit=100&raw_json=1";
-    if(sort==="top") u+="&t="+encodeURIComponent(when);
-    if(after) u+="&after="+encodeURIComponent(after);
-    const json=await fetchJson(u);
-    checked+=(json?.data?.children||[]).length;
-    for(const it of redditItemsFrom(json,settings.includeImages)){
-      if(!seen.has(it.src)){ seen.add(it.src); all.push(it); }
+  let after=null, prevAfter=undefined, checked=0, liveErr=null;
+  try{
+    // always page at least twice; keep going (max 5) while playable clips are sparse
+    for(let page=0; page<5 && (page<2||all.length<30); page++){
+      let u="https://www.reddit.com/r/"+sub+"/"+sort+".json?limit=100&raw_json=1";
+      if(sort==="top") u+="&t="+encodeURIComponent(when);
+      if(after) u+="&after="+encodeURIComponent(after);
+      const json=await fetchJson(u);
+      checked+=(json?.data?.children||[]).length;
+      for(const it of redditItemsFrom(json,settings.includeImages)){
+        if(!seen.has(it.src)){ seen.add(it.src); all.push(it); }
+      }
+      after=json?.data?.after;
+      if(!after||after===prevAfter||all.length>=180) break;
+      prevAfter=after;
     }
-    after=json?.data?.after;
-    if(!after||after===prevAfter||all.length>=180) break;
-    prevAfter=after;
+  }catch(e){ liveErr=e; }
+  if(all.length){ pushRecent(sub); return all; }
+  // Reddit (or every proxy) blocked live requests — fall back to public
+  // Reddit archives, which mirror recent posts from their own servers.
+  try{
+    const arc=await loadRedditFromArchives(sub);
+    pushRecent(sub);
+    return arc;
+  }catch(arcErr){
+    if(liveErr) throw new Error(liveErr.message+" Archives also failed ("+arcErr.message+")");
   }
-  if(!all.length) throw new Error("Checked "+checked+" recent posts in r/"+sub+" but none were playable videos/GIFs \u2014 they may link to external players or be photos. Try enabling 'Include images', another listing (Top/New), or a busier subreddit.");
-  pushRecent(sub);
+  throw new Error("Checked "+checked+" recent posts in r/"+sub+" but none were playable videos/GIFs — they may link to external players or be photos. Try enabling 'Include images', another listing (Top/New), or a busier subreddit.");
+}
+async function loadRedditFromArchives(sub){
+  const sources=[
+    {name:"Arctic Shift", url:"https://arctic-shift.photon-reddit.com/search/posts?subreddit="+encodeURIComponent(sub)+"&limit=100&sort=desc"},
+    {name:"Pullpush", url:"https://search.pullpush.io/search/reddit/submissions/?subreddit="+encodeURIComponent(sub)+"&size=100&order=desc"}
+  ];
+  const seen=new Set(), all=[], failures=[];
+  for(const src of sources){
+    try{
+      const res=await fetchWithTimeout(src.url,10000);
+      if(!res.ok){ failures.push(src.name+": HTTP "+res.status); continue; }
+      const json=await res.json().catch(()=>null);
+      const posts=Array.isArray(json?.data)?json.data:[];
+      const children=posts.map(p=>({data:{
+        title:p.title||"Untitled", subreddit:p.subreddit||sub, author:p.author||"",
+        url_overridden_by_dest:p.url||"", url:p.url||"",
+        media:p.media||null, secure_media:p.secure_media||null, preview:p.preview||null,
+        stickied:false
+      }}));
+      for(const it of redditItemsFrom({data:{children}},settings.includeImages)){
+        it.meta=(it.meta||"")+" · via "+src.name;
+        if(!seen.has(it.src)){ seen.add(it.src); all.push(it); }
+      }
+      if(all.length>=25) break;
+    }catch(e){ failures.push(src.name+": "+((e&&e.message)||"network error")); }
+  }
+  if(!all.length) throw new Error(failures.join("; ")||"no playable posts in archives");
   return all;
 }
 async function loadGifSearch(){
@@ -892,14 +930,21 @@ async function loadRedgifsSearch(){
   if(token) tries.push({url:v2,token:""});
   tries.push({url:"https://api.redgifs.com/v1/videos?tags="+encodeURIComponent(q)+"&count=48&order=trending",token:""});
   let lastErr=null;
+  const routeUrls=u=>[u,
+    "https://api.codetabs.com/v1/proxy?quest="+encodeURIComponent(u),
+    "https://api.allorigins.win/raw?url="+encodeURIComponent(u),
+    "https://corsproxy.io/?url="+encodeURIComponent(u)];
   for(const tr of tries){
-    try{
-      const r=await fetchWithTimeout(tr.url,10000,tr.token?{headers:{Authorization:"Bearer "+tr.token}}:{});
-      if(!r.ok){ lastErr=new Error("HTTP "+r.status); continue; }
-      const out=parseVideos(await r.json().catch(()=>null));
-      if(out.length) return out;
-      lastErr=new Error("no videos in response");
-    }catch(e){ lastErr=e; }
+    const urls=routeUrls(tr.url);
+    for(let i=0;i<urls.length;i++){
+      try{
+        const r=await fetchWithTimeout(urls[i],8000,i===0&&tr.token?{headers:{Authorization:"Bearer "+tr.token}}:{});
+        if(!r.ok){ lastErr=new Error("HTTP "+r.status); continue; }
+        const out=parseVideos(await r.json().catch(()=>null));
+        if(out.length) return out;
+        lastErr=new Error("no videos in response");
+      }catch(e){ lastErr=e; }
+    }
   }
   throw new Error("Redgifs search didn't respond"+(lastErr?" ("+lastErr.message+")":"")+". Their API may require sign-in right now \u2014 try a Reddit subreddit, the demo reel, or your own files.");
 }
