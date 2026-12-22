@@ -39,6 +39,12 @@ therefore tries, in order:
 3. **Public CORS proxies** (corsproxy.io → allorigins → corsfix → codetabs →
    jina reader), then a direct fetch as a last resort.
 
+4. **Reddit archives** (Arctic Shift, then Pullpush) — if Reddit blocks
+   every live route (403s), recent posts are mirrored from public archives
+   on their own domains. Archive data lags live Reddit and only link-style
+   posts (GIFs, MP4s, external embeds) can be played from it, but it works
+   when reddit.com itself refuses you.
+
 If every route fails, the status line lists what happened on each route
 (`reddit jsonp: script load failed; corsproxy.io: Failed to fetch; …`) so
 the bottleneck is diagnosable instead of a bare "Failed to fetch".
