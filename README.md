@@ -85,6 +85,25 @@ no proxies, and none of the IP blocks aimed at browsers/proxy services.
   password-grant OAuth token, which Reddit generally allows from
   datacenter IPs. Without secrets it tries an anonymous installed-client
   token (the page itself also tries that token against `oauth.reddit.com`).
+  (Note: as of testing, Reddit returns 401 for anonymous
+  installed-client tokens, so the secret-based token is the reliable
+  path; direct/proxied fetches from datacenter IPs get 403.)
+
+  **Setup (~5 minutes, one time):**
+  1. Logged in at reddit.com, open [reddit.com/prefs/apps](https://www.reddit.com/prefs/apps) → **create an app**.
+  2. Name: anything (e.g. `trynottocum-snapshot`). Type: **script**.
+     Description: anything. Redirect URI: `http://localhost:8080/`
+     (unused by script apps, but the form requires one).
+  3. Copy the **client id** (shown under the app name) and **secret**.
+  4. In this repo: **Settings → Secrets and variables → Actions → New
+     repository secret**, adding `REDDIT_CLIENT_ID`,
+     `REDDIT_CLIENT_SECRET`, `REDDIT_USERNAME` (your Reddit username) and
+     `REDDIT_PASSWORD` (your Reddit password). Secrets are stored by
+     GitHub encrypted — the workflow uses them only to mint an OAuth
+     token per run; they never appear in code or logs.
+  5. **Actions → Fetch subreddit snapshots → Run workflow** to test now.
+     Per-subreddit results appear as annotations on the run, and
+     `data/<sub>.json` files appear in the repo when it works.
 
 ## Session engine
 
