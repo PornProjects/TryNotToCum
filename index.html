@@ -430,6 +430,7 @@
           <button class="src-tab" data-src="files" role="tab">My files</button>
           <button class="src-tab" data-src="urls" role="tab">My URLs</button>
           <button class="src-tab" data-src="gif" role="tab">GIF search</button>
+          <button class="src-tab" data-src="redgifs" role="tab">Redgifs</button>
         </div>
 
         <!-- REDDIT -->
@@ -506,6 +507,15 @@
           <div class="input-with-btn">
             <input type="text" id="gifQuery" placeholder="e.g. cat, skateboard, ocean…" autocomplete="off" />
             <button class="btn" id="loadGifBtn">Search</button>
+          </div>
+        </div>
+
+        <!-- REDGIFS -->
+        <div class="src-panel hidden" id="panel-redgifs">
+          <p class="hint">Search Redgifs by niche or tag and stream native clips straight from Redgifs — no Reddit, no account. (Redgifs links found inside Reddit posts also play.)</p>
+          <div class="input-with-btn">
+            <input type="text" id="redgifsQuery" placeholder="e.g. dance, skate, ocean…" autocomplete="off" />
+            <button class="btn" id="loadRedgifsBtn">Search</button>
           </div>
         </div>
 
@@ -651,7 +661,7 @@ function lsSet(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch{} }
 
 let settings = Object.assign({
   source:"reddit", sub:"aww", sort:"hot", when:"week", includeImages:false, proxy:"",
-  gifQuery:"cat", diff:3, minutes:10, clipPreset:"difficulty",
+  gifQuery:"cat", redgifsQuery:"", diff:3, minutes:10, clipPreset:"difficulty",
   sound:true, ramp:true, autoAdv:true, countdown:true
 }, lsGet(LS.settings,{})||{});
 
@@ -719,7 +729,9 @@ function proxyAttempts(target){
   const custom=(settings.proxy||"").trim();
   if(custom) list.push({name:"your proxy", url: custom.includes("{url}") ? custom.replace("{url}",encodeURIComponent(target)) : custom+encodeURIComponent(target)});
   list.push({name:"reddit jsonp", jsonp:true});
+  list.push({name:"old reddit jsonp", jsonp:true, host:"old.reddit.com"});
   for(const p of PUBLIC_PROXIES) list.push({name:p.name, url:p.make(target)});
+  list.push({name:"redlib", url:target.replace("www.reddit.com","redlib.kavin.rocks")});
   list.push({name:"direct", url:target});
   if(s.workingRoute&&!custom){
     const i=list.findIndex(a=>a.name===s.workingRoute);
@@ -728,7 +740,7 @@ function proxyAttempts(target){
   return list;
 }
 let jsonpCounter=0;
-function fetchJsonp(target, timeoutMs=9000){
+function fetchJsonp(target, timeoutMs=7000){
   return new Promise((resolve,reject)=>{
     const cb="__tnc_jsonp_"+(++jsonpCounter);
     const script=document.createElement("script");
@@ -741,10 +753,10 @@ function fetchJsonp(target, timeoutMs=9000){
     document.head.appendChild(script);
   });
 }
-async function fetchWithTimeout(url, ms=12000){
+async function fetchWithTimeout(url, ms=8000, opts={}){
   const ctl=new AbortController();
   const to=setTimeout(()=>ctl.abort(), ms);
-  try{ return await fetch(url,{headers:{Accept:"application/json"},credentials:"omit",signal:ctl.signal}); }
+  try{ return await fetch(url,{...opts,headers:{Accept:"application/json",...(opts.headers||{})},credentials:opts.credentials||"omit",signal:ctl.signal}); }
   finally{ clearTimeout(to); }
 }
 async function fetchJson(target){
@@ -754,7 +766,7 @@ async function fetchJson(target){
     try{
       let json;
       if(a.jsonp){
-        json=await fetchJsonp(target);
+        json=await fetchJsonp(a.host?target.replace("www.reddit.com",a.host):target);
         if(json&&typeof json.error==="number") seenStatus=json.error;
       }else{
         const res=await fetchWithTimeout(a.url);
@@ -772,7 +784,7 @@ async function fetchJson(target){
     }
   }
   if(seenStatus===404) throw new Error("That subreddit was not found. Check the spelling.");
-  if(seenStatus===403) throw new Error("Reddit is blocking requests right now (403) through every route. Wait a few minutes, deploy the bundled proxy worker (see README), or use the demo reel / your own files.");
+  if(seenStatus===403) throw new Error("Reddit is blocking requests right now (403) through every route. Wait a few minutes, deploy the bundled proxy worker (see README), or use the demo reel / your own files. ("+failures.join("; ").slice(0,200)+")");
   if(seenStatus===429) throw new Error("Reddit is rate-limiting right now (429). Wait a minute and try again.");
   if(seenEmpty) throw new Error("Reddit returned empty listings through every route (often a bot-check or rate-limit response). Wait a minute, try the Top listing, deploy the bundled proxy worker (see README), or use the demo reel / your own files.");
   throw new Error("Couldn't reach Reddit through any route — "+failures.join("; ")+". Try again, deploy the bundled proxy worker (see README), or use the demo reel / your own files.");
@@ -856,6 +868,41 @@ async function loadGifSearch(){
   if(!out.length) throw new Error("No GIFs found for “"+q+"”. Try a different term.");
   return out;
 }
+async function loadRedgifsSearch(){
+  const q=($("redgifsQuery").value||"").trim();
+  if(!q) throw new Error("Enter a niche or tag to search Redgifs.");
+  const parseVideos=(json)=>{
+    const vids=json?.videos||json?.data||[];
+    return (Array.isArray(vids)?vids:[]).map(v=>{
+      const u=v.urls||{};
+      const src=u.hd||u.sd||u.gif||"";
+      if(!/^https?:\/\//i.test(src)) return null;
+      const tags=Array.isArray(v.tags)?v.tags.join(", "):"";
+      return {type:"video",src,poster:u.poster||u.thumbnail||u.vthumbnail||"",title:tags||v.id||q,meta:"Redgifs"+(v.username?" \u00b7 @"+v.username:"")};
+    }).filter(Boolean);
+  };
+  // Redgifs' v2 API wants a temporary bearer token (anonymous browsing token).
+  let token="";
+  try{
+    const r=await fetchWithTimeout("https://api.redgifs.com/v2/auth/temporary",8000,{method:"POST",headers:{Accept:"application/json"}});
+    if(r.ok){ const j=await r.json().catch(()=>null); token=j?.access_token||""; }
+  }catch{}
+  const v2="https://api.redgifs.com/v2/videos?search="+encodeURIComponent(q)+"&count=48&order=trending";
+  const tries=[{url:v2,token}];
+  if(token) tries.push({url:v2,token:""});
+  tries.push({url:"https://api.redgifs.com/v1/videos?tags="+encodeURIComponent(q)+"&count=48&order=trending",token:""});
+  let lastErr=null;
+  for(const tr of tries){
+    try{
+      const r=await fetchWithTimeout(tr.url,10000,tr.token?{headers:{Authorization:"Bearer "+tr.token}}:{});
+      if(!r.ok){ lastErr=new Error("HTTP "+r.status); continue; }
+      const out=parseVideos(await r.json().catch(()=>null));
+      if(out.length) return out;
+      lastErr=new Error("no videos in response");
+    }catch(e){ lastErr=e; }
+  }
+  throw new Error("Redgifs search didn't respond"+(lastErr?" ("+lastErr.message+")":"")+". Their API may require sign-in right now \u2014 try a Reddit subreddit, the demo reel, or your own files.");
+}
 function loadUrls(){
   const lines=$("urlsArea").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
   if(!lines.length) throw new Error("Paste at least one media URL (one per line).");
@@ -884,6 +931,7 @@ async function loadItems(force){
   else if(s.source==="files") items=loadFiles();
   else if(s.source==="urls") items=loadUrls();
   else if(s.source==="gif") items=await loadGifSearch();
+  else if(s.source==="redgifs") items=await loadRedgifsSearch();
   else items=[];
   s.items=items; s.loadedFor=s.source; s.dirty=false;
   resetBag();
@@ -892,7 +940,7 @@ async function loadItems(force){
   return items;
 }
 function sourceLabel(){
-  return {reddit:"r/"+(cleanSub($("redditSub").value)||"?"),demo:"the demo reel",files:"your files",urls:"your URLs",gif:"GIF search"}[s.source]||"your source";
+  return {reddit:"r/"+(cleanSub($("redditSub").value)||"?"),demo:"the demo reel",files:"your files",urls:"your URLs",gif:"GIF search",redgifs:"Redgifs search"}[s.source]||"your source";
 }
 function resetBag(){
   s.bag=shuffle(s.items); s.bagPos=-1; s.shown=0; $("shownCount").textContent="0";
@@ -1225,7 +1273,7 @@ const ACHIEVEMENTS=[
   {id:"level5",  name:"Level 5 Veteran",desc:"Finish a session at difficulty 5",test:st=>st.achLevel5===true},
   {id:"clips100",name:"100 Clips",      desc:"Watch 100 clips across sessions",test:st=>st.clipsSeen>=100},
   {id:"streak3", name:"Three-Day Streak",desc:"Play 3 days in a row",          test:st=>st.bestStreak>=3},
-  {id:"explorer",name:"Explorer",       desc:"Try all 5 media sources",        test:st=>(st.sourcesUsed||[]).length>=5},
+  {id:"explorer",name:"Explorer",       desc:"Try all 6 media sources",        test:st=>(st.sourcesUsed||[]).length>=6},
   {id:"century", name:"Century Club",   desc:"Survive 100 total minutes",      test:st=>st.secondsSurvived>=6000}
 ];
 function levelOf(xp){ return Math.floor(Math.sqrt(Math.max(0,xp)/100))+1; }
@@ -1312,6 +1360,7 @@ function saveSettings(){
   settings.includeImages=$("tglImages").checked;
   settings.proxy=$("proxyInput").value.trim();
   settings.gifQuery=$("gifQuery").value.trim();
+  settings.redgifsQuery=$("redgifsQuery").value.trim();
   settings.diff=s.diff;
   settings.minutes=clamp(parseInt($("customMin").value,10)||10,1,480);
   settings.clipPreset=$("clipPreset").value;
@@ -1325,7 +1374,7 @@ function markDirty(){ s.dirty=true; s.loadedFor=null; $("clipCount").textContent
 function setSource(name){
   s.source=name; s.dirty=true; s.loadedFor=null;
   document.querySelectorAll(".src-tab").forEach(b=>b.classList.toggle("active",b.dataset.src===name));
-  ["reddit","demo","files","urls","gif"].forEach(k=>$("panel-"+k).classList.toggle("hidden",k!==name));
+  ["reddit","demo","files","urls","gif","redgifs"].forEach(k=>$("panel-"+k).classList.toggle("hidden",k!==name));
   setStatus("");
   if(name==="reddit"&&s.items.length&&s.loadedFor!=="reddit"){ $("clipCount").textContent="0"; }
   saveSettings();
@@ -1350,6 +1399,7 @@ function applySettingsToUI(st){
   $("tglImages").checked=!!st.includeImages;
   $("proxyInput").value=st.proxy||"";
   $("gifQuery").value=st.gifQuery||"";
+  $("redgifsQuery").value=st.redgifsQuery||"";
   $("clipPreset").value=st.clipPreset||"difficulty";
   $("tglSound").checked=st.sound!==false;
   $("tglRamp").checked=st.ramp!==false;
@@ -1441,14 +1491,16 @@ function bindUI(){
     const sub=QUICK_SUBS[randInt(0,QUICK_SUBS.length-1)];
     $("redditSub").value=sub; saveSettings(); toast("Rolled r/"+sub); loadAndReport();
   });
-  ["redditSub","redditSort","redditWhen","tglImages","proxyInput","gifQuery"].forEach(id=>{
+  ["redditSub","redditSort","redditWhen","tglImages","proxyInput","gifQuery","redgifsQuery"].forEach(id=>{
     $(id).addEventListener("change",()=>{ saveSettings(); markDirty(); });
   });
   $("redditSub").addEventListener("keydown",e=>{ if(e.key==="Enter"){ saveSettings(); loadAndReport(); } });
   $("gifQuery").addEventListener("keydown",e=>{ if(e.key==="Enter"){ saveSettings(); loadAndReport(); } });
+  $("redgifsQuery").addEventListener("keydown",e=>{ if(e.key==="Enter"){ saveSettings(); loadAndReport(); } });
   $("loadBtn").addEventListener("click",loadAndReport);
   $("loadDemoBtn").addEventListener("click",()=>{ setSource("demo"); loadAndReport(); });
   $("loadGifBtn").addEventListener("click",()=>{ saveSettings(); loadAndReport(); });
+  $("loadRedgifsBtn").addEventListener("click",()=>{ saveSettings(); loadAndReport(); });
   $("loadUrlsBtn").addEventListener("click",()=>{ loadAndReport(); });
   $("urlsArea").addEventListener("input",()=>markDirty());
 
@@ -1529,7 +1581,7 @@ function bindUI(){
   $("theaterBtn").addEventListener("click",()=>document.body.classList.toggle("theater"));
   $("shareBtn").addEventListener("click",async()=>{
     saveSettings();
-    const p=new URLSearchParams({src:s.source,sub:settings.sub,diff:settings.diff,mins:settings.minutes,sort:settings.sort,q:settings.gifQuery});
+    const p=new URLSearchParams({src:s.source,sub:settings.sub,diff:settings.diff,mins:settings.minutes,sort:settings.sort,q:settings.gifQuery,rg:settings.redgifsQuery});
     const link=location.origin+location.pathname+"?"+p.toString();
     try{ await navigator.clipboard.writeText(link); toast("Session link copied — it opens with this exact setup.","ok"); }
     catch{ prompt("Copy your session link:",link); }
@@ -1580,6 +1632,7 @@ function boot(){
     if(q.get("mins")) settings.minutes=clamp(parseInt(q.get("mins"),10)||10,1,480);
     if(q.get("sort")) settings.sort=q.get("sort");
     if(q.get("q")) settings.gifQuery=q.get("q");
+    if(q.get("rg")) settings.redgifsQuery=q.get("rg");
   }
   applySettingsToUI(settings);
   bindUI();
