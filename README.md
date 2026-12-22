@@ -13,7 +13,7 @@ and presets live in your browser's `localStorage`.
 
 | Source | How it works |
 | --- | --- |
-| **Reddit** | Enter any subreddit (with or without the `r/` prefix), pick a listing (hot / new / rising / top + timeframe), and it loads native Reddit-hosted videos plus direct GIF/MP4 posts from Reddit's public JSON API, deduplicates and shuffles them. Optional toggle to include images and galleries. |
+| **Reddit** | Enter any subreddit (with or without the `r/` prefix), pick a listing (hot / new / rising / top + timeframe), and it loads native Reddit-hosted videos plus direct GIF/MP4 posts from Reddit's public JSON API, deduplicates and shuffles them. External YouTube, Streamable, Vimeo and Redgifs posts play as embeds. Optional toggle to include images and galleries. |
 | **Demo reel** | Built-in sample clips so a session works instantly, anywhere. |
 | **My files** | Drag & drop (or browse for) your own videos, GIFs and images. Files never leave your device. |
 | **My URLs** | Paste one media URL per line (mp4/webm/gif/jpg…). |
