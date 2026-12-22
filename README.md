@@ -23,15 +23,24 @@ Subreddits with no native Reddit video posts or private/restricted
 communities may yield no clips. The demo reel, your files and your URLs
 always work regardless of network.
 
-### Why does Reddit go through proxies? ("Failed to fetch")
+### Why does Reddit load indirectly? ("Failed to fetch")
 
 Reddit's JSON endpoints send **no CORS headers**, so a browser on any other
-origin (including GitHub Pages) is forbidden from reading the response —
-the fetch simply rejects with `Failed to fetch`. There is no way around
-this from static hosting alone, so the app routes Reddit requests through
-public CORS proxies automatically (corsproxy.io → allorigins → codetabs,
-remembering whichever works for your session). These are free and
-occasionally busy; if all fail, the app says so and suggests the fallbacks.
+origin (including GitHub Pages) is forbidden from reading a normal
+`fetch()` response — it just rejects with `Failed to fetch`. The app
+therefore tries, in order:
+
+1. **Your own proxy**, if you set one under *Advanced* (see below).
+2. **Reddit JSONP** — loading the same listing as a `<script>` with a
+   `callback` parameter. Script loads aren't governed by CORS, so this goes
+   straight to reddit.com with no third party. It is remembered for the
+   session once it works.
+3. **Public CORS proxies** (corsproxy.io → allorigins → corsfix → codetabs →
+   jina reader), then a direct fetch as a last resort.
+
+If every route fails, the status line lists what happened on each route
+(`reddit jsonp: script load failed; corsproxy.io: Failed to fetch; …`) so
+the bottleneck is diagnosable instead of a bare "Failed to fetch".
 
 **For a reliable route, deploy the bundled proxy** (`worker.js`, a ~40-line
 Cloudflare Worker — free tier is plenty):
@@ -91,8 +100,8 @@ python3 -m http.server 8000   # then open http://localhost:8000
 ```
 
 or just open `index.html` in a browser, or enable GitHub Pages on this repo.
-Reddit requests go through CORS proxies (see above); everything else is
-direct from your browser.
+Reddit requests load via JSONP or public CORS proxies (see above);
+everything else is direct from your browser.
 
 ## Privacy
 
