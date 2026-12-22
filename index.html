@@ -1,314 +1,1518 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>BPM GIF Player</title>
-  <style>
-    :root { --bg:#0b0f14; --panel:#121923; --text:#e8eef7; --muted:#8ea0b6; --accent:#7cdaff; --bar:#1f2a38; --good:#39d98a; --warn:#ffcc66; }
-    * { box-sizing:border-box; }
-    body {
-      margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
-      background:radial-gradient(circle at top, #142033, #0b0f14 55%);
-      color:var(--text); min-height:100vh;
-    }
-    .wrap { max-width:1100px; margin:0 auto; padding:20px; display:grid; gap:16px; }
-    .card {
-      background:rgba(18,25,35,.92); border:1px solid rgba(124,218,255,.18);
-      border-radius:18px; padding:16px; box-shadow:0 10px 40px rgba(0,0,0,.25);
-    }
-    h1 { margin:0 0 8px; font-size:22px; }
-    .grid { display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); }
-    label { display:grid; gap:6px; font-size:13px; color:var(--muted); }
-    input, select, button {
-      width:100%; border-radius:12px; border:1px solid #2a3646; background:#0f1520; color:var(--text);
-      padding:12px 14px; font:inherit;
-    }
-    button { cursor:pointer; background:linear-gradient(180deg,#1f3750,#132234); }
-    button:hover { border-color:#4f6d8d; }
-    .row { display:flex; gap:10px; flex-wrap:wrap; }
-    .row > * { flex:1 1 160px; }
-    #metronome {
-      position:relative; height:170px; display:grid; place-items:center; overflow:hidden;
-      background:linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,0));
-    }
-    #pulse {
-      width:84px; height:84px; border-radius:50%;
-      background:radial-gradient(circle, rgba(124,218,255,.95), rgba(124,218,255,.2) 55%, rgba(124,218,255,0) 72%);
-      box-shadow:0 0 24px rgba(124,218,255,.45);
-      transition:transform .08s linear, opacity .08s linear;
-    }
-    #needle {
-      position:absolute; width:2px; height:74px; background:var(--accent);
-      transform-origin:bottom center; bottom:50%; left:50%;
-      box-shadow:0 0 12px rgba(124,218,255,.8);
-    }
-    #bpmDisplay { margin-top:8px; text-align:center; font-size:18px; font-weight:700; }
-    #status { color:var(--muted); margin-top:8px; min-height:1.2em; }
-    #gifBox {
-      width:100%; aspect-ratio:16/9; background:#05070a; border-radius:16px; overflow:hidden;
-      border:1px solid #243244;
-    }
-    #gifBox iframe { width:100%; height:100%; border:0; }
-    .bar {
-      height:12px; background:var(--bar); border-radius:999px; overflow:hidden; margin-top:12px;
-      border:1px solid #223043;
-    }
-    #progress { height:100%; width:0%; background:linear-gradient(90deg,var(--good),var(--accent)); transition:width .2s linear; }
-    .small { font-size:12px; color:var(--muted); }
-    .stats { display:flex; gap:16px; flex-wrap:wrap; color:var(--muted); font-size:13px; }
-    .stats span { white-space:nowrap; }
-  </style>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>TryNotToCum — Endurance Session Player</title>
+<meta name="description" content="Randomized video sessions from any subreddit — difficulty levels, escalating BPM, streaks and challenges. Your media, your pace." />
+<style>
+  :root{
+    --bg:#08080d; --panel:rgba(20,20,28,.88); --panel2:#101018; --line:#262632;
+    --text:#f2f0f5; --muted:#9b97a8; --faint:#6d687d;
+    --accent:#ff5470; --accent2:#ff8f5c; --cyan:#5cd6ff; --good:#3ddc97; --warn:#ffcc66;
+    --grad:linear-gradient(92deg,var(--accent),var(--accent2));
+    --radius:18px; --shadow:0 18px 50px rgba(0,0,0,.45);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:
+      radial-gradient(900px 500px at 15% -10%, rgba(255,84,112,.16), transparent 60%),
+      radial-gradient(800px 500px at 90% 0%, rgba(92,214,255,.10), transparent 55%),
+      var(--bg);
+    color:var(--text); min-height:100vh;
+  }
+  ::selection{background:rgba(255,84,112,.45)}
+  button,input,select,textarea{font:inherit;color:inherit}
+  :focus-visible{outline:2px solid var(--cyan);outline-offset:2px;border-radius:8px}
+
+  /* ---------- header ---------- */
+  header.topbar{
+    max-width:1320px;margin:0 auto;padding:18px 20px 4px;
+    display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  }
+  .logo{display:flex;align-items:center;gap:12px;min-width:0}
+  .logo-mark{
+    width:42px;height:42px;border-radius:13px;background:var(--grad);flex:none;
+    display:grid;place-items:center;box-shadow:0 8px 24px rgba(255,84,112,.4);
+  }
+  .logo-mark svg{width:24px;height:24px;fill:#fff}
+  .wordmark{font-size:21px;font-weight:900;letter-spacing:-.02em;line-height:1.05}
+  .wordmark em{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .tagline{font-size:12.5px;color:var(--muted)}
+  .topbar-right{margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .streak-pill{
+    display:flex;align-items:center;gap:7px;background:var(--panel);border:1px solid var(--line);
+    border-radius:999px;padding:7px 13px;font-size:13px;font-weight:700;
+  }
+  .streak-pill svg{width:16px;height:16px;fill:var(--accent2)}
+  .streak-pill small{color:var(--muted);font-weight:600}
+
+  /* ---------- layout ---------- */
+  .wrap{max-width:1320px;margin:0 auto;padding:14px 20px 44px}
+  .main{display:grid;grid-template-columns:minmax(0,1fr) 368px;gap:16px;align-items:start}
+  body.theater .main{grid-template-columns:minmax(0,1fr)}
+  body.theater .side{display:none}
+  @media (max-width:1020px){ .main{grid-template-columns:minmax(0,1fr)} }
+  .card{
+    background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px;box-shadow:var(--shadow);backdrop-filter:blur(8px);
+  }
+  .side{display:grid;gap:16px}
+  .side-col{display:grid;gap:16px}
+  h2.card-title{margin:0 0 4px;font-size:15px;font-weight:800;letter-spacing:.01em}
+  .hint{font-size:12.5px;color:var(--muted);line-height:1.5;margin:0 0 12px}
+  .hint b{color:var(--text)}
+
+  /* ---------- player ---------- */
+  .player-col{display:grid;gap:14px;min-width:0}
+  .stage{
+    position:relative;border-radius:22px;overflow:hidden;background:#000;
+    border:1px solid var(--line);box-shadow:var(--shadow);
+    aspect-ratio:16/9.4;max-height:76vh;width:100%;
+  }
+  body.theater .stage{aspect-ratio:auto;height:min(82vh,900px);max-height:none}
+  .stage:fullscreen{aspect-ratio:auto;max-height:none;border-radius:0;border:0}
+  #ambientBg{position:absolute;inset:-40px;background-size:cover;background-position:center;filter:blur(46px) brightness(.45) saturate(1.3);opacity:0;transition:opacity .6s}
+  #vid,#img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:transparent}
+  #img{display:none}
+  .stage-top{position:absolute;top:0;left:0;right:0;display:flex;gap:8px;align-items:flex-start;padding:12px;z-index:5;pointer-events:none}
+  .pill{
+    pointer-events:auto;display:inline-flex;align-items:center;gap:6px;background:rgba(8,8,13,.68);
+    border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:700;
+    backdrop-filter:blur(6px);white-space:nowrap;
+  }
+  .pill.live{color:#ffb3c0}
+  .pill.live .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);animation:blink 1.4s infinite}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+  .pill .lbl{color:var(--muted);font-weight:600}
+  .stage-top-right{margin-left:auto;display:flex;gap:8px}
+  #clipMetaBar{
+    position:absolute;left:12px;bottom:66px;max-width:min(72%,640px);z-index:4;pointer-events:none;
+    background:linear-gradient(180deg,rgba(0,0,0,0),rgba(5,5,8,.78));border-radius:14px;padding:22px 14px 8px;
+  }
+  #clipTitle{font-size:15px;font-weight:700;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  #clipSub{font-size:12px;color:#cfc9dd;margin-top:2px}
+  .stage-controls{
+    position:absolute;left:0;right:0;bottom:0;z-index:6;display:flex;align-items:center;gap:6px;
+    padding:26px 12px 10px;background:linear-gradient(180deg,transparent,rgba(4,4,7,.85));
+  }
+  .ctl-btn{
+    width:42px;height:42px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(14,14,20,.72);
+    display:grid;place-items:center;cursor:pointer;color:#fff;backdrop-filter:blur(6px);transition:transform .12s,border-color .12s,background .12s;flex:none;background-clip:padding-box;
+  }
+  .ctl-btn:hover{border-color:rgba(255,255,255,.4);transform:translateY(-1px)}
+  .ctl-btn svg{width:20px;height:20px;fill:currentColor}
+  .ctl-btn.main-play{width:52px;height:52px;border-radius:50%;background:var(--grad);border:0;box-shadow:0 8px 22px rgba(255,84,112,.45)}
+  .ctl-btn.main-play svg{width:24px;height:24px}
+  .ctl-btn.active{background:rgba(255,84,112,.85);border-color:transparent}
+  .ctl-spacer{flex:1}
+  .hidden{display:none!important}
+
+  /* overlays */
+  .stage-overlay{position:absolute;inset:0;z-index:8;display:grid;place-items:center;text-align:center;padding:20px;background:rgba(5,5,9,.55);backdrop-filter:blur(2px)}
+  .stage-overlay h3{margin:0 0 8px;font-size:clamp(22px,3.4vw,34px);font-weight:900;letter-spacing:-.02em}
+  .stage-overlay p{margin:0 0 18px;color:#d8d2e6;font-size:14.5px;max-width:460px;line-height:1.55}
+  #cdNum{font-size:clamp(80px,14vw,150px);font-weight:900;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1}
+  #cdNum.pop{animation:cdpop .65s ease}
+  @keyframes cdpop{0%{transform:scale(1.5);opacity:0}35%{opacity:1}100%{transform:scale(1);opacity:1}}
+  .end-stats{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:20px}
+  .end-stats .es{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:10px 16px;min-width:96px}
+  .end-stats .es b{display:block;font-size:19px}
+  .end-stats .es span{font-size:11px;color:#cfc9dd;text-transform:uppercase;letter-spacing:.06em}
+
+  /* buttons + inputs */
+  .btn{
+    border-radius:13px;border:1px solid var(--line);background:#17171f;color:var(--text);
+    padding:11px 16px;font-weight:700;cursor:pointer;font-size:14px;
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .12s,border-color .12s,opacity .12s;
+  }
+  .btn:hover{border-color:#3d3d50;transform:translateY(-1px)}
+  .btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+  .btn.primary{background:var(--grad);border:0;color:#fff;box-shadow:0 10px 24px rgba(255,84,112,.35)}
+  .btn.primary:hover{filter:brightness(1.07)}
+  .btn.danger{background:transparent;border-color:rgba(255,84,112,.5);color:#ff8fa3}
+  .btn.big{padding:14px 26px;font-size:16px;border-radius:15px}
+  .btn svg{width:17px;height:17px;fill:currentColor;flex:none}
+  .btn-row{display:flex;gap:10px;flex-wrap:wrap}
+  .btn-row .btn{flex:1 1 auto}
+  input[type=text],input[type=number],input[type=url],select,textarea{
+    width:100%;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--text);
+    padding:11px 13px;font-size:14px;
+  }
+  textarea{resize:vertical;min-height:88px;line-height:1.5}
+  select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 18px) 55%,calc(100% - 12px) 55%;background-size:6px 6px;background-repeat:no-repeat;padding-right:32px}
+  label.fld{display:grid;gap:6px;font-size:12.5px;font-weight:700;color:var(--muted);letter-spacing:.02em}
+  label.fld .opt{font-weight:500;color:var(--faint)}
+  .field-grid{display:grid;gap:10px}
+  .field-grid.cols2{grid-template-columns:1fr 1fr}
+  @media (max-width:480px){.field-grid.cols2{grid-template-columns:1fr}}
+
+  /* source tabs */
+  .src-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+  .src-tab{
+    border:1px solid var(--line);background:var(--panel2);color:var(--muted);border-radius:999px;
+    padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer;transition:all .15s;
+  }
+  .src-tab:hover{color:var(--text);border-color:#3d3d50}
+  .src-tab.active{background:var(--grad);border-color:transparent;color:#fff}
+  .chip-row{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+  .chip{
+    border:1px solid var(--line);background:var(--panel2);color:var(--muted);border-radius:999px;
+    padding:6px 12px;font-size:12.5px;font-weight:600;cursor:pointer;transition:all .15s;
+  }
+  .chip:hover{color:var(--text);border-color:var(--accent)}
+  .chip.active{background:rgba(255,84,112,.16);border-color:var(--accent);color:#ffb3c0}
+  .status-line{font-size:13px;color:var(--muted);min-height:1.3em;margin-top:12px;line-height:1.5}
+  .status-line.ok{color:var(--good)} .status-line.err{color:#ff8fa3}
+  .input-with-btn{display:flex;gap:8px}
+  .input-with-btn input{flex:1;min-width:0}
+  .icon-btn{
+    width:44px;flex:none;border-radius:12px;border:1px solid var(--line);background:var(--panel2);
+    display:grid;place-items:center;cursor:pointer;color:var(--muted);transition:all .15s;
+  }
+  .icon-btn:hover{color:var(--text);border-color:var(--accent)}
+  .icon-btn svg{width:19px;height:19px;fill:currentColor}
+  details.adv{margin-top:12px}
+  details.adv summary{font-size:12.5px;color:var(--faint);cursor:pointer;font-weight:600}
+  details.adv summary:hover{color:var(--muted)}
+  .dropzone{
+    border:1.5px dashed #35354a;border-radius:16px;padding:26px 16px;text-align:center;color:var(--muted);
+    font-size:13.5px;line-height:1.6;cursor:pointer;transition:all .15s;background:var(--panel2);
+  }
+  .dropzone:hover,.dropzone.drag{border-color:var(--accent);color:var(--text);background:rgba(255,84,112,.07)}
+  .dropzone b{color:var(--text)}
+
+  /* difficulty + duration */
+  .seg{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+  .seg button{
+    border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:10px 2px;cursor:pointer;
+    font-weight:800;font-size:15px;color:var(--muted);transition:all .15s;
+  }
+  .seg button:hover{color:var(--text)}
+  .seg button.active{background:var(--grad);border-color:transparent;color:#fff;box-shadow:0 6px 16px rgba(255,84,112,.35)}
+  .dur-chips{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+  .dur-chips .chip{padding:8px 14px;font-size:13px}
+  .dur-chips input[type=number]{width:86px;padding:8px 10px}
+  .toggle-row{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:13.5px;font-weight:600;cursor:pointer}
+  .toggle-row small{display:block;color:var(--faint);font-weight:500;font-size:12px;margin-top:1px}
+  .toggle-row input{display:none}
+  .switch{width:44px;height:25px;border-radius:999px;background:#2a2a3a;position:relative;flex:none;transition:background .2s}
+  .switch::after{content:"";position:absolute;top:3px;left:3px;width:19px;height:19px;border-radius:50%;background:#8b87a0;transition:all .2s}
+  .toggle-row input:checked + .switch{background:var(--accent)}
+  .toggle-row input:checked + .switch::after{left:22px;background:#fff}
+  .toggle-row .grow{flex:1}
+
+  /* meters */
+  .meter{height:10px;background:#1c1c28;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+  .meter > div{height:100%;width:0%;border-radius:999px;transition:width .25s linear}
+  #sessionFill{background:var(--grad)}
+  #clipFill{background:linear-gradient(90deg,var(--cyan),var(--good))}
+  .meter-row{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;color:var(--muted);margin-bottom:6px}
+  .meter-row b{color:var(--text);font-size:13px}
+  .stat-strip{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+  .stat-strip b{color:var(--text)}
+  kbd{background:#23232f;border:1px solid #34344a;border-bottom-width:2px;border-radius:6px;padding:1px 6px;font-size:11px;font-family:inherit;color:var(--text)}
+
+  /* metronome */
+  .metro{display:flex;align-items:center;gap:16px}
+  #pulseWrap{position:relative;width:76px;height:76px;flex:none;display:grid;place-items:center}
+  #beatRing{position:absolute;inset:0;border-radius:50%;border:2px solid rgba(92,214,255,.35)}
+  #pulseDot{width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#bfefff,var(--cyan) 60%,rgba(92,214,255,.15));box-shadow:0 0 22px rgba(92,214,255,.7)}
+  #pulseDot.idle{opacity:.3;box-shadow:none}
+  .bpm-big{font-size:34px;font-weight:900;letter-spacing:-.02em;line-height:1}
+  .bpm-big small{font-size:13px;color:var(--muted);font-weight:700;letter-spacing:.08em}
+  .bpm-ctl{display:flex;gap:6px;align-items:center}
+  .bpm-ctl .icon-btn{width:36px;height:36px;border-radius:10px;font-size:17px;font-weight:800}
+  .mini-toggle{
+    border:1px solid var(--line);background:var(--panel2);color:var(--muted);border-radius:999px;
+    padding:7px 13px;font-size:12.5px;font-weight:700;cursor:pointer;display:inline-flex;gap:7px;align-items:center;
+  }
+  .mini-toggle svg{width:15px;height:15px;fill:currentColor}
+  .mini-toggle.active{background:rgba(92,214,255,.15);border-color:var(--cyan);color:#aee9ff}
+
+  /* stats / achievements */
+  .xp-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+  .xp-head .lvl{font-size:17px;font-weight:900}
+  .xp-head .lvl span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .xp-head small{color:var(--muted);font-size:12px;font-weight:600}
+  #xpFill{background:linear-gradient(90deg,var(--cyan),var(--accent))}
+  .stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+  .stat-cell{background:var(--panel2);border:1px solid var(--line);border-radius:13px;padding:10px 6px;text-align:center}
+  .stat-cell b{display:block;font-size:18px}
+  .stat-cell span{font-size:10.5px;color:var(--faint);text-transform:uppercase;letter-spacing:.05em;font-weight:700}
+  .ach-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(142px,1fr));gap:8px;margin-top:6px}
+  .ach{border:1px solid var(--line);background:var(--panel2);border-radius:13px;padding:10px 12px;display:flex;gap:9px;align-items:flex-start;opacity:.55}
+  .ach.unlocked{opacity:1;border-color:rgba(255,143,92,.45);background:rgba(255,143,92,.08)}
+  .ach svg{width:19px;height:19px;flex:none;margin-top:1px;fill:var(--faint)}
+  .ach.unlocked svg{fill:var(--accent2)}
+  .ach b{display:block;font-size:12.5px;line-height:1.3}
+  .ach span{font-size:11.5px;color:var(--muted);line-height:1.4;display:block;margin-top:1px}
+
+  .dc-card{background:linear-gradient(135deg,rgba(255,84,112,.16),rgba(255,143,92,.10));border:1px solid rgba(255,84,112,.35)}
+  .preset-item{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:9px 12px;margin-top:8px}
+  .preset-item .grow{flex:1;min-width:0}
+  .preset-item b{font-size:13.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .preset-item span{font-size:11.5px;color:var(--muted)}
+  .preset-item .del{color:var(--faint);background:none;border:0;cursor:pointer;font-size:16px;padding:4px 6px}
+  .preset-item .del:hover{color:#ff8fa3}
+
+  /* toasts */
+  #toastWrap{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:60;display:grid;gap:8px;justify-items:center;pointer-events:none;width:min(92vw,480px)}
+  .toast{background:rgba(16,16,24,.96);border:1px solid var(--line);border-left:3px solid var(--cyan);border-radius:13px;padding:12px 16px;font-size:13.5px;font-weight:600;box-shadow:var(--shadow);animation:toastIn .25s ease;text-align:center;max-width:100%}
+  .toast.ok{border-left-color:var(--good)} .toast.err{border-left-color:var(--accent)}
+  @keyframes toastIn{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
+  #confettiCanvas{position:fixed;inset:0;pointer-events:none;z-index:70}
+
+  footer{max-width:1320px;margin:0 auto;padding:0 20px 34px;color:var(--faint);font-size:12.5px;line-height:1.7}
+  @media (prefers-reduced-motion:reduce){ *{animation-duration:.01ms!important;transition-duration:.01ms!important} }
+</style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="card">
-      <h1>BPM GIF Player</h1>
-      <div class="grid">
-        <label>Niche / tags
-          <input id="niche" placeholder="e.g. cats, gym, anime, cars" />
-        </label>
-        <label>Difficulty
-          <select id="difficulty">
-            <option value="1">1 - easy</option>
-            <option value="2">2</option>
-            <option value="3" selected>3 - medium</option>
-            <option value="4">4</option>
-            <option value="5">5 - hardest</option>
-          </select>
-        </label>
-        <label>Play time (minutes)
-          <input id="playMinutes" type="number" min="1" value="10" />
-        </label>
-        <label>Preload count
-          <input id="preloadCount" type="number" min="1" max="5" value="2" />
-        </label>
-      </div>
-      <div class="row" style="margin-top:12px;">
-        <button id="startBtn">Start</button>
-        <button id="stopBtn">Stop</button>
-      </div>
-      <div id="status"></div>
-      <div class="small">Tip: keep preload low to avoid rate limits.</div>
-    </div>
 
-    <div class="card">
-      <div id="metronome">
-        <div id="needle"></div>
-        <div id="pulse"></div>
-      </div>
-      <div id="bpmDisplay">BPM: --</div>
-      <div class="stats">
-        <span>GIFs loaded: <b id="gifCount">0</b></span>
-        <span>Shown: <b id="gifNum">0</b></span>
-        <span>Time left: <b id="timeLeft">0:00</b></span>
-      </div>
-      <div class="bar"><div id="progress"></div></div>
+<header class="topbar">
+  <div class="logo">
+    <div class="logo-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M13.5.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5.67zM11.71 19c-1.78 0-3.22-1.4-3.22-3.14 0-1.62 1.05-2.76 2.81-3.12 1.77-.36 3.6-1.21 4.62-2.58.39 1.29.59 2.65.59 4.04 0 2.65-2.15 4.8-4.8 4.8z"/></svg>
     </div>
-
-    <div class="card">
-      <div id="gifBox"></div>
+    <div>
+      <div class="wordmark">Try<em>Not</em>ToCum</div>
+      <div class="tagline">Endurance sessions &middot; randomized clips &middot; escalating BPM</div>
     </div>
   </div>
+  <div class="topbar-right">
+    <div class="streak-pill" title="Day streak">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5.67z"/></svg>
+      <span><span id="headStreak">0</span> <small>day streak</small></span>
+    </div>
+    <div class="streak-pill" title="Total XP"><span id="headLevel">Level 1</span></div>
+  </div>
+</header>
 
- <script>
-  const WORKER_URL = 'https://sweet-dew-20b6.protonmailsigma.workers.dev';
+<div class="wrap">
+  <div class="main">
 
-  const state = {
-    gifs: [],
-    current: 0,
-    timer: null,
-    beatTimer: null,
-    bpm: 120,
-    beatMs: 500,
-    totalMs: 0,
-    startAt: 0,
-    endAt: 0,
-    backoffUntil: 0,
-    fetchAbort: null
+    <!-- ======================= PLAYER COLUMN ======================= -->
+    <div class="player-col">
+      <section class="stage" id="stage" aria-label="Session player">
+        <div id="ambientBg"></div>
+        <video id="vid" playsinline preload="auto"></video>
+        <img id="img" alt="" />
+
+        <div class="stage-top">
+          <span class="pill live hidden" id="liveBadge"><span class="dot"></span><span id="liveBadgeText">SESSION LIVE</span></span>
+          <span class="pill hidden" id="clipCountPill"><span class="lbl">Clip</span> <span id="clipCountNow">0</span></span>
+          <div class="stage-top-right">
+            <span class="pill"><span class="lbl">BPM</span> <span id="bpmPill">--</span></span>
+            <span class="pill"><span class="lbl">Left</span> <span id="timerPill">0:00</span></span>
+          </div>
+        </div>
+
+        <div id="clipMetaBar" class="hidden">
+          <div id="clipTitle"></div>
+          <div id="clipSub"></div>
+        </div>
+
+        <div class="stage-controls">
+          <button class="ctl-btn" id="prevBtn" title="Previous clip (Left arrow)" aria-label="Previous clip">
+            <svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg>
+          </button>
+          <button class="ctl-btn main-play" id="playPauseBtn" title="Start / pause (Space)" aria-label="Play or pause">
+            <svg id="iconPlay" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+            <svg id="iconPause" viewBox="0 0 24 24" class="hidden"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+          </button>
+          <button class="ctl-btn" id="nextBtn" title="Next clip (Right arrow)" aria-label="Next clip">
+            <svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg>
+          </button>
+          <div class="ctl-spacer"></div>
+          <button class="ctl-btn" id="muteBtn" title="Mute media (M)" aria-label="Mute media">
+            <svg id="iconVol" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>
+            <svg id="iconVolX" viewBox="0 0 24 24" class="hidden"><path d="M3 9v6h4l5 5V4L7 9H3zm13.6 3 2.7-2.7-1.4-1.4-2.7 2.7-2.7-2.7-1.4 1.4 2.7 2.7-2.7 2.7 1.4 1.4 2.7-2.7 2.7 2.7 1.4-1.4-2.7-2.7z"/></svg>
+          </button>
+          <button class="ctl-btn" id="pipBtn" title="Picture-in-picture" aria-label="Picture in picture">
+            <svg viewBox="0 0 24 24"><path d="M19 7h-8v6h8V7zm2-4H3a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm0 16H3V5h18v14z"/></svg>
+          </button>
+          <button class="ctl-btn" id="theaterBtn" title="Theatre / focus mode (T)" aria-label="Theatre mode">
+            <svg viewBox="0 0 24 24"><path d="M3 5h18v2H3zm0 12h18v2H3zM5 8h14v8H5z"/></svg>
+          </button>
+          <button class="ctl-btn" id="fsBtn" title="Fullscreen (F)" aria-label="Fullscreen">
+            <svg viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
+          </button>
+        </div>
+
+        <!-- idle overlay -->
+        <div class="stage-overlay" id="idleOverlay">
+          <div>
+            <h3 id="idleTitle">Ready when you are.</h3>
+            <p id="idleText">Pick a source on the right — a subreddit, your own files, GIFs, or the demo reel — set your difficulty and duration, then press start. Clips shuffle, the BPM ramps up, and the clock is running.</p>
+            <button class="btn primary big" id="idleStartBtn">
+              <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg> Start session
+            </button>
+          </div>
+        </div>
+
+        <!-- countdown overlay -->
+        <div class="stage-overlay hidden" id="countdownOverlay" style="background:rgba(5,5,9,.35)">
+          <div id="cdNum">3</div>
+        </div>
+
+        <!-- end overlay -->
+        <div class="stage-overlay hidden" id="endOverlay">
+          <div>
+            <h3 id="endTitle">Session complete.</h3>
+            <p id="endSummary"></p>
+            <div class="end-stats" id="endStats"></div>
+            <div class="btn-row" style="justify-content:center">
+              <button class="btn primary big" id="againBtn">Go again</button>
+              <button class="btn big" id="changeBtn">Change setup</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- session meters -->
+      <section class="card">
+        <div class="meter-row"><span>Session elapsed <b id="timeElapsed">0:00</b></span><span id="sessionPct">0%</span></div>
+        <div class="meter"><div id="sessionFill"></div></div>
+        <div class="meter-row" style="margin-top:12px"><span>Next clip in <b id="nextClipLabel">--</b></span><span id="clipNowLabel"></span></div>
+        <div class="meter"><div id="clipFill"></div></div>
+        <div class="stat-strip" style="margin-top:14px">
+          <span>Clips ready: <b id="clipCount">0</b></span>
+          <span>Shown: <b id="shownCount">0</b></span>
+          <span>Survived: <b id="survivedStat">0:00</b></span>
+          <span style="margin-left:auto" class="hidden-sm"><kbd>Space</kbd> pause &nbsp;<kbd>&larr;</kbd><kbd>&rarr;</kbd> clips &nbsp;<kbd>M</kbd> mute &nbsp;<kbd>F</kbd> fullscreen &nbsp;<kbd>T</kbd> theatre</span>
+        </div>
+      </section>
+
+      <!-- metronome -->
+      <section class="card">
+        <div class="metro">
+          <div id="pulseWrap" aria-hidden="true">
+            <div id="beatRing"></div>
+            <div id="pulseDot" class="idle"></div>
+          </div>
+          <div style="flex:1;min-width:140px">
+            <div class="bpm-big"><span id="bpmNow">--</span> <small>BPM</small></div>
+            <div style="font-size:12.5px;color:var(--muted)" id="bpmSub">Metronome starts with your session</div>
+          </div>
+          <div style="display:grid;gap:8px;justify-items:end">
+            <div class="bpm-ctl">
+              <button class="icon-btn" id="bpmMinus" title="Slow down" aria-label="Decrease BPM">&minus;</button>
+              <button class="icon-btn" id="bpmPlus" title="Speed up" aria-label="Increase BPM">+</button>
+            </div>
+            <button class="mini-toggle active" id="beatSoundBtn" aria-pressed="true">
+              <svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>
+              Beat sound
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ======================= SIDE COLUMN ======================= -->
+    <div class="side side-col">
+
+      <section class="card dc-card">
+        <h2 class="card-title">Today&rsquo;s challenge</h2>
+        <p class="hint" id="dcText" style="margin-bottom:10px">--</p>
+        <button class="btn" id="dcApplyBtn" style="width:100%">Apply challenge</button>
+      </section>
+
+      <section class="card" id="sourceCard">
+        <h2 class="card-title">1 &middot; Choose your source</h2>
+        <p class="hint">Anything you load stays in your browser — nothing is uploaded or tracked.</p>
+        <div class="src-tabs" role="tablist" aria-label="Media source">
+          <button class="src-tab active" data-src="reddit" role="tab">Reddit</button>
+          <button class="src-tab" data-src="demo" role="tab">Demo reel</button>
+          <button class="src-tab" data-src="files" role="tab">My files</button>
+          <button class="src-tab" data-src="urls" role="tab">My URLs</button>
+          <button class="src-tab" data-src="gif" role="tab">GIF search</button>
+        </div>
+
+        <!-- REDDIT -->
+        <div class="src-panel" id="panel-reddit">
+          <div class="field-grid">
+            <label class="fld">Subreddit
+              <span class="input-with-btn">
+                <input type="text" id="redditSub" placeholder="e.g. aww, videos, or r/aww" autocomplete="off" spellcheck="false" />
+                <button class="icon-btn" id="diceBtn" title="Surprise me — random subreddit" aria-label="Random subreddit">
+                  <svg viewBox="0 0 24 24"><path d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM7.5 18a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm9-9.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zM12 13.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zM7.5 9a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm9 9a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/></svg>
+                </button>
+              </span>
+            </label>
+            <div class="field-grid cols2">
+              <label class="fld">Listing
+                <select id="redditSort">
+                  <option value="hot" selected>Hot</option>
+                  <option value="new">New</option>
+                  <option value="rising">Rising</option>
+                  <option value="top">Top</option>
+                </select>
+              </label>
+              <label class="fld">Top from <span class="opt">(Top only)</span>
+                <select id="redditWhen">
+                  <option value="day">Today</option>
+                  <option value="week" selected>This week</option>
+                  <option value="month">This month</option>
+                  <option value="year">This year</option>
+                  <option value="all">All time</option>
+                </select>
+              </label>
+            </div>
+          </div>
+          <div class="chip-row" id="quickRow" aria-label="Popular subreddits"></div>
+          <div class="chip-row" id="recentsRow" aria-label="Recent subreddits"></div>
+          <label class="toggle-row" style="margin-top:6px">
+            <input type="checkbox" id="tglImages" />
+            <span class="switch"></span>
+            <span class="grow">Include images &amp; galleries<small>Off = videos and GIFs only</small></span>
+          </label>
+          <details class="adv">
+            <summary>Advanced: CORS proxy (only if Reddit blocks loading)</summary>
+            <p class="hint" style="margin-top:8px">If Reddit refuses the request from your browser, run your own proxy and paste its prefix here, e.g. <b>https://my-proxy.example/?u=</b> — the Reddit URL is appended encoded. Leave empty normally.</p>
+            <input type="url" id="proxyInput" placeholder="https://your-proxy.example/?u=" autocomplete="off" spellcheck="false" />
+          </details>
+        </div>
+
+        <!-- DEMO -->
+        <div class="src-panel hidden" id="panel-demo">
+          <p class="hint">A built-in reel of sample clips (Big Buck Bunny, Sintel and friends) so you can try a session instantly — no network source needed. Swap to Reddit or your own files when you&rsquo;re ready.</p>
+          <button class="btn" id="loadDemoBtn" style="width:100%">Load demo reel</button>
+        </div>
+
+        <!-- FILES -->
+        <div class="src-panel hidden" id="panel-files">
+          <div class="dropzone" id="dropZone" tabindex="0" role="button" aria-label="Add video or image files">
+            <b>Drop videos, GIFs or images here</b><br />or click to browse. Files never leave your device.
+          </div>
+          <input type="file" id="fileInput" accept="video/*,image/*" multiple class="hidden" />
+          <div class="status-line" id="filesStatus"></div>
+        </div>
+
+        <!-- URLS -->
+        <div class="src-panel hidden" id="panel-urls">
+          <label class="fld">Media URLs <span class="opt">(one per line — mp4, webm, gif, jpg…)</span>
+            <textarea id="urlsArea" placeholder="https://example.com/clip1.mp4&#10;https://example.com/clip2.gif" spellcheck="false"></textarea>
+          </label>
+          <button class="btn" id="loadUrlsBtn" style="width:100%;margin-top:10px">Load URLs</button>
+        </div>
+
+        <!-- GIF SEARCH -->
+        <div class="src-panel hidden" id="panel-gif">
+          <p class="hint">Searches Openverse&rsquo;s free media index — no account or key needed. Try a tag, a mood, anything.</p>
+          <div class="input-with-btn">
+            <input type="text" id="gifQuery" placeholder="e.g. cat, skateboard, ocean…" autocomplete="off" />
+            <button class="btn" id="loadGifBtn">Search</button>
+          </div>
+        </div>
+
+        <div class="status-line" id="status" role="status" aria-live="polite"></div>
+        <button class="btn" id="loadBtn" style="width:100%">
+          <svg viewBox="0 0 24 24"><path d="M16.4 5.6 15 4.2a7 7 0 0 0-10 9.8l1.4-1.4a5 5 0 0 1 7-7zM7.6 18.4 9 19.8a7 7 0 0 0 10-9.8l-1.4 1.4a5 5 0 0 1-7 7zM21 12a9 9 0 0 1-9 9H5v-2h7a7 7 0 0 0 7-7V5h2v7zM3 12a9 9 0 0 1 9-9h7v2h-7a7 7 0 0 0-7 7v7H3v-7z"/></svg>
+          Load &amp; shuffle clips
+        </button>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">2 &middot; Session</h2>
+        <label class="fld" style="margin-bottom:14px">Duration
+          <span class="dur-chips" id="durChips">
+            <button class="chip" data-min="5">5m</button>
+            <button class="chip active" data-min="10">10m</button>
+            <button class="chip" data-min="15">15m</button>
+            <button class="chip" data-min="20">20m</button>
+            <button class="chip" data-min="30">30m</button>
+            <button class="chip" data-min="45">45m</button>
+            <input type="number" id="customMin" min="1" max="480" value="10" aria-label="Custom minutes" />
+          </span>
+        </label>
+        <label class="fld" style="margin-bottom:8px">Difficulty</label>
+        <div class="seg" id="diffSeg" role="radiogroup" aria-label="Difficulty">
+          <button data-diff="1" aria-label="Level 1 easy">1</button>
+          <button data-diff="2" aria-label="Level 2">2</button>
+          <button data-diff="3" class="active" aria-label="Level 3 medium">3</button>
+          <button data-diff="4" aria-label="Level 4">4</button>
+          <button data-diff="5" aria-label="Level 5 hardest">5</button>
+        </div>
+        <p class="hint" id="diffDesc" style="margin:9px 0 14px"></p>
+        <label class="fld" style="margin-bottom:6px">Clip length
+          <select id="clipPreset">
+            <option value="difficulty" selected>Let difficulty decide</option>
+            <option value="short">Short &amp; fast (5–15s)</option>
+            <option value="medium">Medium (12–30s)</option>
+            <option value="long">Long &amp; slow (25–60s)</option>
+            <option value="full">Full clips (play to the end)</option>
+          </select>
+        </label>
+        <label class="toggle-row"><input type="checkbox" id="tglSound" checked /><span class="switch"></span><span class="grow">Beat sound<small>Metronome click via WebAudio — no audio files</small></span></label>
+        <label class="toggle-row"><input type="checkbox" id="tglRamp" checked /><span class="switch"></span><span class="grow">Ramp the BPM<small>Tempo climbs from gentle to full difficulty over the session</small></span></label>
+        <label class="toggle-row"><input type="checkbox" id="tglAutoAdv" checked /><span class="switch"></span><span class="grow">Auto-switch clips<small>Move on after a random interval, even mid-clip</small></span></label>
+        <label class="toggle-row"><input type="checkbox" id="tglCountdown" checked /><span class="switch"></span><span class="grow">Countdown<small>3 · 2 · 1 before the clock starts</small></span></label>
+
+        <div class="btn-row" style="margin-top:14px">
+          <button class="btn primary big" id="startBtn">
+            <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg> Start
+          </button>
+          <button class="btn danger big hidden" id="endBtn">End session</button>
+        </div>
+        <button class="btn" id="shareBtn" style="width:100%;margin-top:10px">
+          <svg viewBox="0 0 24 24"><path d="M18 16.1c-.8 0-1.5.3-2 .8l-7.1-4.1c.1-.3.1-.6.1-.8s0-.5-.1-.8l7-4c.5.5 1.2.8 2 .8a3 3 0 1 0-3-3c0 .2 0 .4.1.6l-7 4A3 3 0 1 0 6 15c0 .2 0 .3.1.5l7.1 4.1A3 3 0 1 1 15 18.6c-.8 0-1.5.3-2 .8l-3.9-2.2-1 1.7 3.9 2.2c.5.5 1.2.8 2 .8a3 3 0 1 0 3-3z" transform="scale(.92) translate(1 1)"/></svg>
+          Copy shareable session link
+        </button>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">Your progress</h2>
+        <div class="xp-head">
+          <span class="lvl" id="levelLabel">Level <span>1</span></span>
+          <small id="xpText">0 XP</small>
+        </div>
+        <div class="meter" style="height:12px"><div id="xpFill"></div></div>
+        <div class="stat-grid">
+          <div class="stat-cell"><b id="statStreak">0</b><span>Day streak</span></div>
+          <div class="stat-cell"><b id="statSessions">0</b><span>Finished</span></div>
+          <div class="stat-cell"><b id="statMinutes">0</b><span>Minutes</span></div>
+          <div class="stat-cell"><b id="statBest">0:00</b><span>Best session</span></div>
+        </div>
+        <h2 class="card-title" style="margin-top:18px;font-size:13px;color:var(--muted)">ACHIEVEMENTS</h2>
+        <div class="ach-grid" id="achGrid"></div>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">Saved presets</h2>
+        <p class="hint">Save this exact setup — source, difficulty, length and all — and reload it in one tap.</p>
+        <div class="input-with-btn">
+          <input type="text" id="presetName" placeholder="Preset name, e.g. Weeknight 10" autocomplete="off" />
+          <button class="btn" id="savePresetBtn">Save</button>
+        </div>
+        <div id="presetList"></div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<footer>
+  Media is fetched directly from Reddit (or your chosen source) in your browser — this page stores only your settings, streaks and presets locally.
+  Subreddits with no native Reddit video, private/restricted communities, or Reddit rate limits can prevent clips from loading; the demo reel, your own files and your own URLs always work.
+  Keyboard: <kbd>Space</kbd> play/pause &middot; <kbd>&larr;</kbd>/<kbd>&rarr;</kbd> previous/next clip &middot; <kbd>M</kbd> mute &middot; <kbd>F</kbd> fullscreen &middot; <kbd>T</kbd> theatre.
+</footer>
+
+<div id="toastWrap" aria-live="polite"></div>
+<canvas id="confettiCanvas" class="hidden"></canvas>
+
+<script>
+"use strict";
+/* ============================================================
+   TryNotToCum — single-file endurance session player
+   Sources: Reddit native video / Demo reel / Local files /
+   Custom URLs / Openverse GIF search. No backend required.
+   ============================================================ */
+const $ = id => document.getElementById(id);
+const clamp = (v,a,b)=>Math.min(b,Math.max(a,v));
+const randInt = (a,b)=>Math.floor(a+Math.random()*((b-a)+1));
+const shuffle = arr=>{ const a=[...arr]; for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+const fmtTime = ms=>{ const s=Math.max(0,Math.ceil(ms/1000)); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); };
+const esc = s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+const DIFF = {
+  1:{name:"Easy",   bpm:[60,84],   clip:[20,45], blurb:"Gentle tempo, long clips. Warm-up territory."},
+  2:{name:"Casual", bpm:[85,104],  clip:[15,35], blurb:"A steady climb with room to breathe."},
+  3:{name:"Medium", bpm:[105,124], clip:[12,30], blurb:"The classic session. Noticeable tempo by the halfway mark."},
+  4:{name:"Hard",   bpm:[125,144], clip:[8,20],  blurb:"Faster cuts, quicker BPM. Focus required."},
+  5:{name:"Extreme",bpm:[145,185], clip:[5,14],  blurb:"Maximum tempo, clips barely settle. Not for beginners."}
+};
+const CLIP_PRESETS = {
+  difficulty:null, short:[5,15], medium:[12,30], long:[25,60], full:[Infinity,Infinity]
+};
+const QUICK_SUBS = ["aww","videos","educationalgifs","natureisfuckinglit","interestingasfuck","unexpected","MildlyInteresting","EarthPorn"];
+const DEMO_BASE = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/";
+const DEMO_ITEMS = [
+  ["Big Buck Bunny", DEMO_BASE+"BigBuckBunny.mp4"],
+  ["Sintel (trailer segment)", DEMO_BASE+"Sintel.mp4"],
+  ["Tears of Steel (trailer segment)", DEMO_BASE+"TearsOfSteel.mp4"],
+  ["Elephants Dream (segment)", DEMO_BASE+"ElephantsDream.mp4"],
+  ["For Bigger Blazes", DEMO_BASE+"ForBiggerBlazes.mp4"],
+  ["For Bigger Escapes", DEMO_BASE+"ForBiggerEscapes.mp4"],
+  ["For Bigger Fun", DEMO_BASE+"ForBiggerFun.mp4"],
+  ["For Bigger Joyrides", DEMO_BASE+"ForBiggerJoyrides.mp4"],
+  ["For Bigger Meltdowns", DEMO_BASE+"ForBiggerMeltdowns.mp4"],
+  ["Subaru Outback — street & dirt", DEMO_BASE+"SubaruOutbackOnStreetAndDirt.mp4"],
+  ["Flower (MDN sample)", "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"]
+].map(([t,src])=>({type:"video",src,poster:"",title:t,meta:"Demo reel"}));
+
+/* ---------------- persisted state ---------------- */
+const LS = { settings:"tnc.settings.v1", stats:"tnc.stats.v1", presets:"tnc.presets.v1", recents:"tnc.recents.v1" };
+function lsGet(k,fb){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):fb; }catch{ return fb; } }
+function lsSet(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch{} }
+
+let settings = Object.assign({
+  source:"reddit", sub:"aww", sort:"hot", when:"week", includeImages:false, proxy:"",
+  gifQuery:"cat", diff:3, minutes:10, clipPreset:"difficulty",
+  sound:true, ramp:true, autoAdv:true, countdown:true
+}, lsGet(LS.settings,{})||{});
+
+let stats = Object.assign({
+  xp:0, finished:0, secondsSurvived:0, clipsSeen:0, bestSeconds:0,
+  streakDays:0, bestStreak:0, lastPlayDate:"", sourcesUsed:[], achievements:[]
+}, lsGet(LS.stats,{})||{});
+
+let presets = lsGet(LS.presets,[])||[];
+let recents = lsGet(LS.recents,[])||[];
+
+/* ---------------- runtime state ---------------- */
+const s = {
+  mode:"idle",            // idle | loading | countdown | playing | paused | done
+  source:"reddit",
+  items:[], bag:[], bagPos:0, currentItem:null, clipToken:0,
+  shown:0, errorStreak:0,
+  diff:3, totalMs:0, startedAt:0, pausedTotal:0, pauseStartedAt:0, elapsedFrozen:0,
+  startBpm:100, endBpm:120, bpmAdjust:0, beatCount:0,
+  beatTimer:null, clipTimer:null, rafId:null,
+  clipDurMs:0, clipStartPerf:0, clipRemaining:0,
+  audioCtx:null, muted:false,
+  loadToken:0, cdToken:0
+};
+const vid = $("vid"), img = $("img");
+const preVid = document.createElement("video"); preVid.preload="auto"; preVid.muted=true;
+const preImg = document.createElement("img");
+
+/* ---------------- toasts / status ---------------- */
+function toast(msg, kind=""){
+  const t=document.createElement("div"); t.className="toast "+kind; t.textContent=msg;
+  $("toastWrap").appendChild(t);
+  setTimeout(()=>{ t.style.opacity="0"; t.style.transition="opacity .4s"; setTimeout(()=>t.remove(),420); }, 3600);
+}
+function setStatus(msg, kind=""){
+  const el=$("status"); el.textContent=msg||""; el.className="status-line "+kind;
+}
+
+/* ============================================================
+   SOURCE LOADERS
+   ============================================================ */
+function cleanSub(raw){
+  let v=(raw||"").trim();
+  const m=v.match(/reddit\.com\/r\/([A-Za-z0-9_]+)/i); if(m) v=m[1];
+  v=v.replace(/^\/+/, "").replace(/^r\//i,"").replace(/\/.*$/,"");
+  return /^[A-Za-z0-9_]{2,21}$/.test(v) ? v : null;
+}
+async function fetchJson(target){
+  const proxy=(settings.proxy||"").trim();
+  let url=target;
+  if(proxy) url = proxy.includes("{url}") ? proxy.replace("{url}",encodeURIComponent(target)) : proxy+encodeURIComponent(target);
+  const res=await fetch(url,{headers:{Accept:"application/json"},credentials:"omit"});
+  if(res.status===404) throw new Error("That subreddit was not found. Check the spelling.");
+  if(res.status===403) throw new Error("Reddit blocked the request (403). Try again in a bit, use the advanced proxy option, or try the demo reel.");
+  if(res.status===429) throw new Error("Reddit is rate-limiting right now (429). Wait a minute and try again.");
+  if(!res.ok) throw new Error("Reddit returned HTTP "+res.status+".");
+  return res.json();
+}
+function redditItemsFrom(json, includeImages){
+  const kids=json?.data?.children||[]; const out=[];
+  const fix=u=>(u||"").replace(/&amp;/g,"&");
+  for(const c of kids){
+    const d=c.data; if(!d||d.stickied) continue;
+    const title=d.title||"Untitled";
+    const meta="r/"+d.subreddit+(d.author&&d.author!=="deleted"?" · u/"+d.author:"");
+    const poster=fix(d.preview?.images?.[0]?.source?.url||"") || (/^https?:\/\//.test(d.thumbnail||"")?d.thumbnail:"");
+    const rv=d.media?.reddit_video;
+    if(rv?.fallback_url){ out.push({type:"video",src:fix(rv.fallback_url),poster,title,meta}); continue; }
+    const url=fix(d.url_overridden_by_dest||d.url||"");
+    if(/\.gifv(\?.*)?$/i.test(url)){ out.push({type:"video",src:url.replace(/\.gifv(\?.*)?$/i,".mp4"),poster,title,meta}); continue; }
+    if(/\.(mp4|webm|mov)(\?.*)?$/i.test(url)){ out.push({type:"video",src:url,poster,title,meta}); continue; }
+    if(/\.gif(\?.*)?$/i.test(url)){ out.push({type:"image",src:url,poster,title,meta}); continue; }
+    if(includeImages){
+      if(/\.(jpe?g|png|webp)(\?.*)?$/i.test(url)){ out.push({type:"image",src:url,poster,title,meta}); continue; }
+      const gal=d.gallery_data?.items;
+      const mm=d.media_metadata;
+      if(gal?.length&&mm){
+        const first=mm[gal[0].media_id];
+        const gu=fix(first?.s?.u||first?.s?.gif||"");
+        if(gu) out.push({type:/\.gif/i.test(gu)?"image":"image",src:gu,poster,title,meta});
+      }
+    }
+  }
+  return out;
+}
+async function loadReddit(){
+  const sub=cleanSub($("redditSub").value);
+  if(!sub) throw new Error("Enter a valid subreddit name, e.g. aww or r/aww.");
+  const sort=settings.sort, when=settings.when;
+  const seen=new Set(), all=[];
+  let after=null;
+  for(let page=0; page<2; page++){
+    let u="https://www.reddit.com/r/"+sub+"/"+sort+".json?limit=100&raw_json=1";
+    if(sort==="top") u+="&t="+encodeURIComponent(when);
+    if(after) u+="&after="+encodeURIComponent(after);
+    const json=await fetchJson(u);
+    for(const it of redditItemsFrom(json,settings.includeImages)){
+      if(!seen.has(it.src)){ seen.add(it.src); all.push(it); }
+    }
+    after=json?.data?.after;
+    if(!after||all.length>=180) break;
+  }
+  if(!all.length) throw new Error("No playable video/GIF posts found in r/"+sub+" right now. Try another listing, enable images, or pick a busier subreddit.");
+  pushRecent(sub);
+  return all;
+}
+async function loadGifSearch(){
+  const q=($("gifQuery").value||"").trim();
+  if(!q) throw new Error("Enter a search term for GIFs.");
+  const url="https://api.openverse.org/v1/images/?q="+encodeURIComponent(q)+"&page_size=48&license_type=all";
+  let json;
+  try{
+    const res=await fetch(url,{headers:{Accept:"application/json"},credentials:"omit"});
+    if(!res.ok) throw new Error("GIF search returned HTTP "+res.status+".");
+    json=await res.json();
+  }catch(e){ throw new Error("GIF search could not be reached ("+e.message+")."); }
+  const out=(json.results||[])
+    .filter(r=>r.url&&/^https?:\/\//i.test(r.url))
+    .map(r=>({type:"image",src:r.url,poster:"",title:r.title||q,meta:"Openverse GIF search"}));
+  if(!out.length) throw new Error("No GIFs found for “"+q+"”. Try a different term.");
+  return out;
+}
+function loadUrls(){
+  const lines=$("urlsArea").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+  if(!lines.length) throw new Error("Paste at least one media URL (one per line).");
+  return lines.map(u=>{
+    let type="video";
+    if(/\.gifv(\?.*)?$/i.test(u)){ u=u.replace(/\.gifv(\?.*)?$/i,".mp4"); }
+    else if(/\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(u)) type="video";
+    else if(/\.(gif|jpe?g|png|webp|avif)(\?.*)?$/i.test(u)) type="image";
+    let host=u; try{ host=new URL(u).hostname; }catch{}
+    return {type,src:u,poster:"",title:u.split("/").pop().split("?")[0]||u,meta:host};
+  });
+}
+let fileItems=[], fileUrls=[];
+function loadFiles(){
+  if(!fileItems.length) throw new Error("Add some files first — drop videos or images above.");
+  return fileItems;
+}
+async function loadItems(force){
+  if(!force && s.items.length && s.loadedFor===s.source && !s.dirty) return s.items;
+  s.mode="loading"; updateChrome();
+  setStatus("Loading clips…");
+  let items;
+  if(s.source==="reddit") items=await loadReddit();
+  else if(s.source==="demo") items=DEMO_ITEMS;
+  else if(s.source==="files") items=loadFiles();
+  else if(s.source==="urls") items=loadUrls();
+  else if(s.source==="gif") items=await loadGifSearch();
+  else items=[];
+  s.items=items; s.loadedFor=s.source; s.dirty=false;
+  resetBag();
+  $("clipCount").textContent=items.length;
+  setStatus(items.length+" clips ready from "+sourceLabel()+". Press Start when ready.","ok");
+  return items;
+}
+function sourceLabel(){
+  return {reddit:"r/"+(cleanSub($("redditSub").value)||"?"),demo:"the demo reel",files:"your files",urls:"your URLs",gif:"GIF search"}[s.source]||"your source";
+}
+function resetBag(){
+  s.bag=shuffle(s.items); s.bagPos=-1; s.shown=0; $("shownCount").textContent="0";
+}
+
+/* ============================================================
+   SESSION ENGINE
+   ============================================================ */
+function elapsedMs(){
+  if(s.mode==="playing") return performance.now()-s.startedAt-s.pausedTotal;
+  if(s.mode==="paused") return s.elapsedFrozen;
+  return 0;
+}
+function currentBpm(){
+  const base = settings.ramp
+    ? s.startBpm + (s.endBpm-s.startBpm)*clamp(elapsedMs()/Math.max(1,s.totalMs),0,1)
+    : s.startBpm;
+  return clamp(Math.round(base)+s.bpmAdjust, 30, 260);
+}
+function clipRange(){
+  const preset=settings.clipPreset;
+  if(preset&&preset!=="difficulty") return CLIP_PRESETS[preset];
+  return DIFF[s.diff].clip;
+}
+function randClipMs(){
+  const [a,b]=clipRange();
+  if(!isFinite(b)) return 0;
+  return randInt(a,b)*1000;
+}
+
+function showCurrent(countIt=true){
+  const item=s.bag[s.bagPos];
+  if(!item) return;
+  s.currentItem=item; s.clipToken++;
+  const token=s.clipToken;
+  // media
+  if(item.type==="video"){
+    img.style.display="none"; vid.style.display="block";
+    vid.poster=item.poster||"";
+    if(s._vidSrc!==item.src){ vid.src=item.src; s._vidSrc=item.src; }
+    else { try{ vid.currentTime=0; }catch{} }
+    vid.loop=false;
+    if(s.mode==="playing"){
+      const p=vid.play();
+      if(p&&p.catch) p.catch(()=>{ vid.muted=true; s.muted=true; syncMuteIcon(); vid.play().catch(()=>{}); });
+    }else{
+      vid.pause();
+    }
+    vid.onended=()=>{ if(token===s.clipToken&&s.mode==="playing") advance(1); };
+    vid.onerror=()=>{ if(token===s.clipToken) clipError(); };
+  }else{
+    vid.pause(); vid.style.display="none"; img.style.display="block";
+    img.onerror=()=>{ if(token===s.clipToken) clipError(); };
+    if(s._imgSrc!==item.src){ img.src=item.src; s._imgSrc=item.src; }
+  }
+  $("ambientBg").style.backgroundImage=item.poster?("url(\""+item.poster.replace(/"/g,"%22")+"\")"):"none";
+  $("ambientBg").style.opacity=item.poster?"1":"0";
+  $("clipTitle").textContent=item.title||"Untitled";
+  $("clipSub").textContent=item.meta||"";
+  $("clipMetaBar").classList.remove("hidden");
+  $("clipCountNow").textContent=(s.bagPos+1)+" / "+s.bag.length;
+  if(countIt){ s.shown++; $("shownCount").textContent=s.shown; }
+  s.errorStreak=0;
+  preloadNext();
+  scheduleClipTimer();
+}
+function preloadNext(){
+  const nxt=s.bag[s.bagPos+1]||null;
+  if(!nxt) return;
+  if(nxt.type==="video"){ if(preVid.getAttribute("src")!==nxt.src) preVid.src=nxt.src; }
+  else { if(preImg.getAttribute("src")!==nxt.src) preImg.src=nxt.src; }
+}
+function clipError(){
+  s.errorStreak++;
+  if(s.errorStreak>5){ toast("Several clips failed to load — the source may be blocked. Try another source.","err"); endSession(false); return; }
+  setTimeout(()=>{ if(s.mode==="playing"||s.mode==="paused") advance(1); },600);
+}
+function scheduleClipTimer(){
+  clearTimeout(s.clipTimer); s.clipTimer=null;
+  const dur=randClipMs();
+  s.clipDurMs=dur;
+  if(!dur){ $("clipFill").style.width="100%"; $("nextClipLabel").textContent="plays to end"; return; }
+  if(!settings.autoAdv){ $("clipFill").style.width="0%"; $("nextClipLabel").textContent="auto-switch off"; return; }
+  s.clipStartPerf=performance.now();
+  if(s.mode==="paused"){ s.clipRemaining=dur; return; }
+  if(s.mode!=="playing"){ $("clipFill").style.width="0%"; $("nextClipLabel").textContent="--"; return; }
+  s.clipTimer=setTimeout(()=>{ if(s.mode==="playing") advance(1); },dur);
+}
+function advance(dir){
+  if(dir>0){
+    if(s.bagPos>=s.bag.length-1){
+      const last=s.bag[s.bag.length-1];
+      s.bag=shuffle(s.items);
+      if(s.bag.length>1&&s.bag[0]===last) [s.bag[0],s.bag[1]]=[s.bag[1],s.bag[0]];
+      s.bagPos=0;
+    } else s.bagPos++;
+    showCurrent(true);
+  }else{
+    if(s.bagPos>0){ s.bagPos--; showCurrent(false); }
+    else toast("Already at the first clip.");
+  }
+}
+
+/* ----- beat ----- */
+function scheduleBeats(){
+  clearTimeout(s.beatTimer);
+  const tick=()=>{
+    if(s.mode!=="playing") return;
+    onBeat();
+    s.beatTimer=setTimeout(tick, 60000/currentBpm());
   };
-
-  const $ = id => document.getElementById(id);
-
-  const BPM_RANGES = {
-    1: [60, 84],
-    2: [85, 104],
-    3: [105, 124],
-    4: [125, 144],
-    5: [145, 180]
-  };
-
-  function randBpm(diff) {
-    const [min, max] = BPM_RANGES[diff] || BPM_RANGES[3];
-    const bias = diff / 5;
-    const r = Math.pow(Math.random(), 1.7 - bias * 0.9);
-    return Math.round(min + r * (max - min));
+  s.beatTimer=setTimeout(tick, 60000/currentBpm());
+}
+function onBeat(){
+  s.beatCount++;
+  const accent=(s.beatCount%4===1);
+  const dot=$("pulseDot"), ring=$("beatRing");
+  dot.classList.remove("idle");
+  if(!matchMedia("(prefers-reduced-motion: reduce)").matches){
+    dot.animate?.([{transform:"scale(1.45)"},{transform:"scale(1)"}],{duration:180,easing:"ease-out"});
+    ring.animate?.([{transform:"scale(1)",opacity:.7},{transform:"scale(1.55)",opacity:0}],{duration:420,easing:"ease-out"});
   }
-
-  function fmtTime(ms) {
-    const s = Math.max(0, Math.ceil(ms / 1000));
-    const m = Math.floor(s / 60);
-    const r = s % 60;
-    return `${m}:${String(r).padStart(2, '0')}`;
-  }
-
-  function setStatus(msg) {
-    $('status').textContent = msg || '';
-  }
-
-  function showGif(embedUrl, title = '') {
-    const box = $('gifBox');
-    box.innerHTML = '';
-
-    const iframe = document.createElement('iframe');
-    iframe.src = embedUrl;
-    iframe.title = title || 'Embed';
-    iframe.allow = 'autoplay; fullscreen; picture-in-picture';
-    iframe.allowFullscreen = true;
-    iframe.loading = 'lazy';
-    iframe.referrerPolicy = 'no-referrer';
-    box.appendChild(iframe);
-  }
-
-  async function fetchGifs(tag) {
-    const now = Date.now();
-    if (now < state.backoffUntil) {
-      const wait = Math.ceil((state.backoffUntil - now) / 1000);
-      setStatus(`Rate limited. Retry in ${wait}s.`);
-      return [];
+  if(settings.sound) click(accent);
+  const bpm=currentBpm();
+  $("bpmNow").textContent=bpm; $("bpmPill").textContent=bpm;
+  $("bpmSub").textContent=(settings.ramp?"Ramp: "+s.startBpm+" → "+s.endBpm+" BPM":"Steady "+s.startBpm+" BPM")+(s.bpmAdjust?"  ("+(s.bpmAdjust>0?"+":"")+s.bpmAdjust+")":"");
+}
+function initAudio(){
+  try{
+    if(!s.audioCtx){
+      const AC=window.AudioContext||window.webkitAudioContext;
+      if(AC) s.audioCtx=new AC();
     }
+    if(s.audioCtx&&s.audioCtx.state==="suspended") s.audioCtx.resume();
+  }catch{}
+}
+function click(accent){
+  const ctx=s.audioCtx; if(!ctx) return;
+  const t=ctx.currentTime;
+  const osc=ctx.createOscillator(), g=ctx.createGain();
+  osc.type="sine"; osc.frequency.value=accent?1450:950;
+  g.gain.setValueAtTime(accent?0.22:0.14,t);
+  g.gain.exponentialRampToValueAtTime(0.001,t+0.07);
+  osc.connect(g); g.connect(ctx.destination);
+  osc.start(t); osc.stop(t+0.09);
+}
 
-    if (state.fetchAbort) state.fetchAbort.abort();
-    state.fetchAbort = new AbortController();
+/* ----- progress loop ----- */
+function progressLoop(){
+  if(s.mode!=="playing"&&s.mode!=="paused") return;
+  const el=elapsedMs(), total=s.totalMs||1, left=Math.max(0,total-el);
+  const pct=clamp(el/total*100,0,100);
+  $("sessionFill").style.width=pct+"%";
+  $("sessionPct").textContent=Math.floor(pct)+"%";
+  $("timeElapsed").textContent=fmtTime(el);
+  $("timerPill").textContent=fmtTime(left);
+  $("survivedStat").textContent=fmtTime(el);
+  if(s.clipDurMs&&settings.autoAdv){
+    const clipEl=s.mode==="paused"?(s.clipDurMs-s.clipRemaining):(performance.now()-s.clipStartPerf);
+    $("clipFill").style.width=clamp(clipEl/s.clipDurMs*100,0,100)+"%";
+    $("nextClipLabel").textContent=fmtTime(Math.max(0,s.clipDurMs-clipEl));
+  }
+  if(s.mode==="playing"&&left<=0){ finishSession(); return; }
+  s.rafId=requestAnimationFrame(progressLoop);
+}
 
-    try {
-      setStatus('Loading GIFs...');
-      const res = await fetch(`${WORKER_URL}/search?q=${encodeURIComponent(tag)}`, {
-        signal: state.fetchAbort.signal
-      });
+/* ----- lifecycle ----- */
+async function startSession(){
+  initAudio();
+  if(s.mode==="playing"||s.mode==="paused"||s.mode==="countdown") return;
+  saveSettings(); // sync any DOM state not yet captured by change handlers
+  const token=++s.loadToken;
+  try{
+    await loadItems(false);
+  }catch(e){
+    if(token!==s.loadToken) return;
+    s.mode="idle"; updateChrome();
+    setStatus(e.message,"err"); toast(e.message,"err");
+    return;
+  }
+  if(token!==s.loadToken) return;
+  s.diff=settings.diff;
+  const d=DIFF[s.diff];
+  s.startBpm=randInt(d.bpm[0], d.bpm[0]+Math.floor((d.bpm[1]-d.bpm[0])*0.35));
+  s.endBpm=d.bpm[1];
+  s.bpmAdjust=0; s.beatCount=0;
+  s.totalMs=clamp(settings.minutes,1,480)*60*1000;
+  s.pausedTotal=0; s.elapsedFrozen=0; s.errorStreak=0;
+  resetBag(); s.bagPos=0;
+  $("endOverlay").classList.add("hidden");
+  $("idleOverlay").classList.add("hidden");
+  $("bpmNow").textContent=s.startBpm; $("bpmPill").textContent=s.startBpm;
+  $("timerPill").textContent=fmtTime(s.totalMs);
 
-      const text = await res.text();
-      let data = {};
-      try { data = JSON.parse(text); } catch {}
+  if(settings.countdown){
+    s.mode="countdown"; updateChrome();
+    $("countdownOverlay").classList.remove("hidden");
+    const cdToken=++s.cdToken;
+    for(const n of [3,2,1]){
+      if(cdToken!==s.cdToken) return;
+      const el=$("cdNum"); el.textContent=n;
+      el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop");
+      await new Promise(r=>setTimeout(r,650));
+    }
+    if(cdToken!==s.cdToken) return;
+    $("countdownOverlay").classList.add("hidden");
+  }
+  beginPlayback();
+}
+function beginPlayback(){
+  s.mode="playing";
+  s.startedAt=performance.now(); s.pausedTotal=0;
+  if(!stats.sourcesUsed.includes(s.source)){ stats.sourcesUsed.push(s.source); lsSet(LS.stats,stats); }
+  updateChrome();
+  showCurrent(true);
+  onBeat();
+  scheduleBeats();
+  cancelAnimationFrame(s.rafId); s.rafId=requestAnimationFrame(progressLoop);
+  setStatus("Playing "+sourceLabel()+" at "+s.startBpm+" BPM — Level "+s.diff+" ("+DIFF[s.diff].name+").","ok");
+  toast("Session live. Good luck — clips shuffle, tempo ramps.","ok");
+}
+function togglePause(){
+  if(s.mode==="playing"){
+    s.mode="paused";
+    s.elapsedFrozen=elapsedMs();
+    s.pauseStartedAt=performance.now();
+    clearTimeout(s.beatTimer); clearTimeout(s.clipTimer);
+    s.clipRemaining=Math.max(0,s.clipDurMs-(performance.now()-s.clipStartPerf));
+    vid.pause();
+    updateChrome();
+  }else if(s.mode==="paused"){
+    const now=performance.now();
+    const pauseDur=now-s.pauseStartedAt;
+    s.pausedTotal+=pauseDur; s.startedAt+=pauseDur;
+    s.clipStartPerf+=pauseDur;
+    s.mode="playing";
+    if(s.currentItem?.type==="video") vid.play().catch(()=>{});
+    scheduleBeats();
+    if(settings.autoAdv&&s.clipDurMs){
+      s.clipTimer=setTimeout(()=>{ if(s.mode==="playing") advance(1); }, s.clipRemaining);
+    }
+    updateChrome();
+  }
+}
+function finishSession(){ endSession(true); }
+function endSession(completed){
+  const wasActive=["playing","paused","countdown"].includes(s.mode);
+  s.cdToken++; s.loadToken++;
+  clearTimeout(s.beatTimer); clearTimeout(s.clipTimer);
+  cancelAnimationFrame(s.rafId);
+  const el=elapsedMs()||(s.mode==="paused"?s.elapsedFrozen:0);
+  const survivedSec=wasActive?el/1000:0;
+  vid.pause();
+  s.mode="done"; updateChrome();
 
-      if (res.status === 429) {
-        const retryAfter = Number(data.retryAfter) || 60;
-        state.backoffUntil = Date.now() + retryAfter * 1000;
-        setStatus(`Rate limited. Retry in ${retryAfter}s.`);
-        return [];
-      }
+  let xpGain=0;
+  if(wasActive&&survivedSec>=20){
+    xpGain=Math.round(survivedSec/60*10 + s.shown*2 + (completed? s.diff*10:0));
+    awardSession(survivedSec, completed, xpGain);
+  }
+  if(wasActive){
+    $("endTitle").textContent=completed?"Session complete. You made it.":"Session stopped.";
+    $("endSummary").textContent=completed
+      ? "Full "+fmtTime(s.totalMs)+" survived at Level "+s.diff+"."
+      : "Every second counted — you banked "+fmtTime(el)+" of "+fmtTime(s.totalMs)+".";
+    $("endStats").innerHTML=
+      statCell(fmtTime(el),"Survived")+statCell(s.shown,"Clips seen")+
+      statCell(currentBpm(),"Top BPM")+statCell("+"+xpGain+" XP","Earned");
+    $("endOverlay").classList.remove("hidden");
+    if(completed) confetti();
+  }
+  // reset clocks for next time
+  s.mode="idle"; updateChrome(true);
+  $("bpmNow").textContent="--"; $("bpmPill").textContent="--"; $("timerPill").textContent="0:00";
+  $("pulseDot").classList.add("idle");
+  $("sessionFill").style.width="0%"; $("clipFill").style.width="0%";
+  $("timeElapsed").textContent="0:00"; $("survivedStat").textContent="0:00"; $("sessionPct").textContent="0%";
+}
+function statCell(v,l){ return '<div class="es"><b>'+esc(v)+'</b><span>'+esc(l)+'</span></div>'; }
+function resetToIdle(){
+  s.cdToken++; s.loadToken++;
+  clearTimeout(s.beatTimer); clearTimeout(s.clipTimer); cancelAnimationFrame(s.rafId);
+  vid.pause(); vid.removeAttribute("src"); try{ vid.load(); }catch{}
+  s._vidSrc=""; s._imgSrc="";
+  img.removeAttribute("src"); img.style.display="none"; vid.style.display="block";
+  s.mode="idle"; s.currentItem=null; s.bagPos=-1;
+  $("endOverlay").classList.add("hidden");
+  $("idleOverlay").classList.remove("hidden");
+  $("clipMetaBar").classList.add("hidden");
+  $("bpmNow").textContent="--"; $("bpmPill").textContent="--"; $("timerPill").textContent="0:00";
+  $("pulseDot").classList.add("idle");
+  $("sessionFill").style.width="0%"; $("clipFill").style.width="0%";
+  $("timeElapsed").textContent="0:00"; $("survivedStat").textContent="0:00"; $("sessionPct").textContent="0%";
+  $("clipNowLabel").textContent=""; $("nextClipLabel").textContent="--";
+  updateChrome();
+}
 
-      if (!res.ok) {
-        setStatus(`Failed to load GIFs: ${data.error || text || res.status}`);
-        return [];
-      }
+function updateChrome(keepEndOverlay){
+  const playing=s.mode==="playing", paused=s.mode==="paused", active=playing||paused||s.mode==="countdown";
+  $("liveBadge").classList.toggle("hidden",!active);
+  $("liveBadgeText").textContent=paused?"PAUSED":(s.mode==="countdown"?"STARTING":"SESSION LIVE");
+  $("clipCountPill").classList.toggle("hidden",!active);
+  // play icon shows whenever not playing; pause icon while playing
+  $("iconPlay").classList.toggle("hidden",playing);
+  $("iconPause").classList.toggle("hidden",!playing);
+  $("startBtn").classList.toggle("hidden",active);
+  $("endBtn").classList.toggle("hidden",!active);
+  $("idleStartBtn").disabled = s.mode==="loading";
+  if(!active && !keepEndOverlay) $("idleOverlay").classList.remove("hidden");
+  if(active) $("idleOverlay").classList.add("hidden");
+}
+function syncMuteIcon(){
+  $("iconVol").classList.toggle("hidden",s.muted);
+  $("iconVolX").classList.toggle("hidden",!s.muted);
+  $("muteBtn").classList.toggle("active",s.muted);
+}
 
-      if (!Array.isArray(data.results) || !data.results.length) {
-        setStatus('No GIFs found for that niche.');
-        return [];
-      }
+/* ============================================================
+   PROGRESS / ACHIEVEMENTS
+   ============================================================ */
+const ACHIEVEMENTS=[
+  {id:"first",   name:"First Finish",   desc:"Complete a full session",        test:st=>st.finished>=1},
+  {id:"warmup",  name:"Warm-Up Hero",   desc:"Finish a 5-minute session",      test:st=>st.bestSeconds>=300},
+  {id:"ten",     name:"Ten-Minute Wall",desc:"Finish a 10-minute session",     test:st=>st.bestSeconds>=600},
+  {id:"marathon",name:"Marathon",       desc:"Finish a 30-minute session",     test:st=>st.bestSeconds>=1800},
+  {id:"level5",  name:"Level 5 Veteran",desc:"Finish a session at difficulty 5",test:st=>st.achLevel5===true},
+  {id:"clips100",name:"100 Clips",      desc:"Watch 100 clips across sessions",test:st=>st.clipsSeen>=100},
+  {id:"streak3", name:"Three-Day Streak",desc:"Play 3 days in a row",          test:st=>st.bestStreak>=3},
+  {id:"explorer",name:"Explorer",       desc:"Try all 5 media sources",        test:st=>(st.sourcesUsed||[]).length>=5},
+  {id:"century", name:"Century Club",   desc:"Survive 100 total minutes",      test:st=>st.secondsSurvived>=6000}
+];
+function levelOf(xp){ return Math.floor(Math.sqrt(Math.max(0,xp)/100))+1; }
+function dayStr(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function touchStreak(){
+  const today=dayStr(new Date());
+  if(stats.lastPlayDate===today) return;
+  const y=new Date(); y.setDate(y.getDate()-1);
+  stats.streakDays = (stats.lastPlayDate===dayStr(y)) ? stats.streakDays+1 : 1;
+  stats.bestStreak = Math.max(stats.bestStreak||0, stats.streakDays);
+  stats.lastPlayDate=today;
+}
+function awardSession(seconds, completed, xpGain){
+  stats.xp+=xpGain;
+  stats.secondsSurvived+=seconds;
+  stats.clipsSeen+=s.shown;
+  stats.bestSeconds=Math.max(stats.bestSeconds, Math.round(seconds));
+  if(completed){ stats.finished++; if(s.diff===5) stats.achLevel5=true; }
+  touchStreak();
+  const newly=[];
+  for(const a of ACHIEVEMENTS){
+    if(!stats.achievements.includes(a.id)&&a.test(stats)){ stats.achievements.push(a.id); newly.push(a); }
+  }
+  lsSet(LS.stats,stats);
+  renderStats();
+  newly.forEach((a,i)=>setTimeout(()=>toast("Achievement unlocked: "+a.name,"ok"), 400+i*500));
+}
+function renderStats(){
+  const lvl=levelOf(stats.xp);
+  const cur=(lvl-1)*(lvl-1)*100, nxt=lvl*lvl*100;
+  $("levelLabel").innerHTML="Level <span>"+lvl+"</span>";
+  $("headLevel").textContent="Level "+lvl+" · "+stats.xp+" XP";
+  $("headStreak").textContent=stats.streakDays||0;
+  $("xpText").textContent=stats.xp+" XP — "+(nxt-stats.xp)+" to Level "+(lvl+1);
+  $("xpFill").style.width=clamp((stats.xp-cur)/Math.max(1,(nxt-cur))*100,0,100)+"%";
+  $("statStreak").textContent=stats.streakDays||0;
+  $("statSessions").textContent=stats.finished||0;
+  $("statMinutes").textContent=Math.floor((stats.secondsSurvived||0)/60);
+  $("statBest").textContent=fmtTime((stats.bestSeconds||0)*1000);
+  const trophy='<svg viewBox="0 0 24 24"><path d="M19 5h-2V3H7v2H5a2 2 0 0 0-2 2v1c0 2.55 1.92 4.63 4.39 4.94.63 1.5 1.98 2.63 3.61 2.96V19H7v2h10v-2h-4v-3.1c1.63-.33 2.98-1.46 3.61-2.96C19.08 12.63 21 10.55 21 8V7a2 2 0 0 0-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"/></svg>';
+  const lock='<svg viewBox="0 0 24 24"><path d="M12 17a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm6-6v-3a6 6 0 1 0-12 0v3H5v10h14V11h-1zm-8-3a4 4 0 1 1 8 0v3h-8V8z"/></svg>';
+  $("achGrid").innerHTML=ACHIEVEMENTS.map(a=>{
+    const un=stats.achievements.includes(a.id);
+    return '<div class="ach'+(un?" unlocked":"")+'">'+(un?trophy:lock)+'<div><b>'+esc(a.name)+"</b><span>"+esc(a.desc)+"</span></div></div>";
+  }).join("");
+}
 
-      return data.results;
-    } catch (err) {
-      if (err.name === 'AbortError') return [];
-      setStatus(`Failed to load GIFs: ${err.message}`);
-      return [];
+/* ---------------- confetti ---------------- */
+function confetti(){
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const cv=$("confettiCanvas"); cv.classList.remove("hidden");
+  cv.width=innerWidth; cv.height=innerHeight;
+  const ctx=cv.getContext("2d");
+  const cols=["#ff5470","#ff8f5c","#5cd6ff","#3ddc97","#ffcc66"];
+  const parts=Array.from({length:140},()=>({
+    x:innerWidth/2+(Math.random()-0.5)*innerWidth*0.5, y:innerHeight*0.35,
+    vx:(Math.random()-0.5)*11, vy:-Math.random()*12-4,
+    s:Math.random()*8+4, c:cols[Math.floor(Math.random()*cols.length)],
+    r:Math.random()*Math.PI, vr:(Math.random()-0.5)*0.3
+  }));
+  const t0=performance.now();
+  (function frame(t){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    let alive=false;
+    for(const p of parts){
+      p.vy+=0.28; p.x+=p.vx; p.y+=p.vy; p.r+=p.vr;
+      if(p.y<innerHeight+20) alive=true;
+      ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.r);
+      ctx.fillStyle=p.c; ctx.fillRect(-p.s/2,-p.s/2,p.s,p.s*0.62); ctx.restore();
+    }
+    if(alive&&t-t0<4200) requestAnimationFrame(frame);
+    else{ ctx.clearRect(0,0,cv.width,cv.height); cv.classList.add("hidden"); }
+  })(t0);
+}
+
+/* ============================================================
+   SETTINGS UI
+   ============================================================ */
+function saveSettings(){
+  settings.source=s.source;
+  settings.sub=$("redditSub").value.trim();
+  settings.sort=$("redditSort").value;
+  settings.when=$("redditWhen").value;
+  settings.includeImages=$("tglImages").checked;
+  settings.proxy=$("proxyInput").value.trim();
+  settings.gifQuery=$("gifQuery").value.trim();
+  settings.diff=s.diff;
+  settings.minutes=clamp(parseInt($("customMin").value,10)||10,1,480);
+  settings.clipPreset=$("clipPreset").value;
+  settings.sound=$("tglSound").checked;
+  settings.ramp=$("tglRamp").checked;
+  settings.autoAdv=$("tglAutoAdv").checked;
+  settings.countdown=$("tglCountdown").checked;
+  lsSet(LS.settings,settings);
+}
+function markDirty(){ s.dirty=true; s.loadedFor=null; $("clipCount").textContent="0"; }
+function setSource(name){
+  s.source=name; s.dirty=true; s.loadedFor=null;
+  document.querySelectorAll(".src-tab").forEach(b=>b.classList.toggle("active",b.dataset.src===name));
+  ["reddit","demo","files","urls","gif"].forEach(k=>$("panel-"+k).classList.toggle("hidden",k!==name));
+  setStatus("");
+  if(name==="reddit"&&s.items.length&&s.loadedFor!=="reddit"){ $("clipCount").textContent="0"; }
+  saveSettings();
+}
+function setDifficulty(d, announce=true){
+  s.diff=clamp(d,1,5);
+  document.querySelectorAll("#diffSeg button").forEach(b=>b.classList.toggle("active",+b.dataset.diff===s.diff));
+  const info=DIFF[s.diff];
+  $("diffDesc").textContent="Level "+s.diff+" · "+info.name+" — BPM "+info.bpm[0]+"–"+info.bpm[1]+", clips switch every "+info.clip[0]+"–"+info.clip[1]+"s. "+info.blurb;
+  if(announce) saveSettings();
+}
+function setDuration(min){
+  $("customMin").value=min;
+  document.querySelectorAll("#durChips .chip").forEach(c=>c.classList.toggle("active",+c.dataset.min===+min));
+  saveSettings();
+}
+function applySettingsToUI(st){
+  s.source=st.source||"reddit"; s.diff=st.diff||3;
+  $("redditSub").value=st.sub||"";
+  $("redditSort").value=st.sort||"hot";
+  $("redditWhen").value=st.when||"week";
+  $("tglImages").checked=!!st.includeImages;
+  $("proxyInput").value=st.proxy||"";
+  $("gifQuery").value=st.gifQuery||"";
+  $("clipPreset").value=st.clipPreset||"difficulty";
+  $("tglSound").checked=st.sound!==false;
+  $("tglRamp").checked=st.ramp!==false;
+  $("tglAutoAdv").checked=st.autoAdv!==false;
+  $("tglCountdown").checked=st.countdown!==false;
+  // set duration fields BEFORE setSource(), since setSource triggers
+  // saveSettings() which reads the DOM back into `settings`
+  $("customMin").value=st.minutes||10;
+  document.querySelectorAll("#durChips .chip").forEach(c=>c.classList.toggle("active",+c.dataset.min===+(st.minutes||10)));
+  setSource(s.source);
+  setDifficulty(s.diff,false);
+  setDuration(st.minutes||10);
+  syncBeatBtn();
+}
+function syncBeatBtn(){
+  const on=$("tglSound").checked;
+  $("beatSoundBtn").classList.toggle("active",on);
+  $("beatSoundBtn").setAttribute("aria-pressed",on?"true":"false");
+}
+
+/* ---------------- recents / presets / daily ---------------- */
+function pushRecent(sub){
+  recents=[sub,...recents.filter(x=>x.toLowerCase()!==sub.toLowerCase())].slice(0,6);
+  lsSet(LS.recents,recents); renderRecents();
+}
+function renderRecents(){
+  const row=$("recentsRow");
+  row.innerHTML=recents.length?('<span style="font-size:12px;color:var(--faint);align-self:center">Recent:</span>'):"";
+  recents.forEach(sub=>{
+    const b=document.createElement("button"); b.className="chip"; b.textContent="r/"+sub;
+    b.onclick=()=>{ $("redditSub").value=sub; s.dirty=true; saveSettings(); loadAndReport(); };
+    row.appendChild(b);
+  });
+}
+function presetSummary(p){
+  const src={reddit:"r/"+(p.sub||"?"),demo:"Demo reel",files:"My files",urls:"My URLs",gif:"GIF: "+(p.gifQuery||"")}[p.source]||p.source;
+  return src+" · "+p.minutes+"m · Level "+p.diff;
+}
+function renderPresets(){
+  const list=$("presetList");
+  if(!presets.length){ list.innerHTML='<p class="hint" style="margin-top:10px">No presets yet. Dial in a setup you like and save it above.</p>'; return; }
+  list.innerHTML="";
+  presets.forEach((p,i)=>{
+    const row=document.createElement("div"); row.className="preset-item";
+    row.innerHTML='<div class="grow"><b></b><span></span></div>';
+    row.querySelector("b").textContent=p.name;
+    row.querySelector("span").textContent=presetSummary(p);
+    const load=document.createElement("button"); load.className="btn"; load.style.padding="7px 12px"; load.textContent="Load";
+    load.onclick=()=>{ settings=Object.assign({},settings,p.data); lsSet(LS.settings,settings); applySettingsToUI(settings); markDirty(); toast("Preset “"+p.name+"” loaded.","ok"); };
+    const del=document.createElement("button"); del.className="del"; del.textContent="×"; del.title="Delete preset"; del.setAttribute("aria-label","Delete preset "+p.name);
+    del.onclick=()=>{ presets.splice(i,1); lsSet(LS.presets,presets); renderPresets(); };
+    row.appendChild(load); row.appendChild(del);
+    list.appendChild(row);
+  });
+}
+const CHALLENGES=[[5,2],[10,3],[15,3],[10,4],[20,4],[30,5],[15,2],[20,3],[5,3],[25,5]];
+function todaysChallenge(){
+  const now=new Date();
+  const start=new Date(now.getFullYear(),0,0);
+  const dayNum=Math.floor((now-start)/86400000);
+  return CHALLENGES[dayNum%CHALLENGES.length];
+}
+function renderChallenge(){
+  const [mins,d]=todaysChallenge();
+  $("dcText").innerHTML="Survive <b>"+mins+" minutes</b> at <b>Level "+d+" ("+DIFF[d].name+")</b> today. Streaks and XP are waiting.";
+}
+
+/* ============================================================
+   WIRING
+   ============================================================ */
+async function loadAndReport(){
+  if(s.mode==="playing"||s.mode==="paused") return;
+  try{
+    setStatus("Loading clips…");
+    const items=await loadItems(true);
+    toast(items.length+" clips ready.","ok");
+  }catch(e){ setStatus(e.message,"err"); toast(e.message,"err"); s.mode="idle"; updateChrome(); }
+}
+
+function bindUI(){
+  document.querySelectorAll(".src-tab").forEach(b=>b.addEventListener("click",()=>{ setSource(b.dataset.src); markDirty(); }));
+  $("quickRow").innerHTML='<span style="font-size:12px;color:var(--faint);align-self:center">Popular:</span>';
+  QUICK_SUBS.forEach(sub=>{
+    const b=document.createElement("button"); b.className="chip"; b.textContent="r/"+sub;
+    b.onclick=()=>{ $("redditSub").value=sub; saveSettings(); loadAndReport(); };
+    $("quickRow").appendChild(b);
+  });
+  $("diceBtn").addEventListener("click",()=>{
+    const sub=QUICK_SUBS[randInt(0,QUICK_SUBS.length-1)];
+    $("redditSub").value=sub; saveSettings(); toast("Rolled r/"+sub); loadAndReport();
+  });
+  ["redditSub","redditSort","redditWhen","tglImages","proxyInput","gifQuery"].forEach(id=>{
+    $(id).addEventListener("change",()=>{ saveSettings(); markDirty(); });
+  });
+  $("redditSub").addEventListener("keydown",e=>{ if(e.key==="Enter"){ saveSettings(); loadAndReport(); } });
+  $("gifQuery").addEventListener("keydown",e=>{ if(e.key==="Enter"){ saveSettings(); loadAndReport(); } });
+  $("loadBtn").addEventListener("click",loadAndReport);
+  $("loadDemoBtn").addEventListener("click",()=>{ setSource("demo"); loadAndReport(); });
+  $("loadGifBtn").addEventListener("click",()=>{ saveSettings(); loadAndReport(); });
+  $("loadUrlsBtn").addEventListener("click",()=>{ loadAndReport(); });
+  $("urlsArea").addEventListener("input",()=>markDirty());
+
+  // files
+  const dz=$("dropZone"), fi=$("fileInput");
+  const openPicker=()=>fi.click();
+  dz.addEventListener("click",openPicker);
+  dz.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); openPicker(); } });
+  ["dragenter","dragover"].forEach(ev=>dz.addEventListener(ev,e=>{ e.preventDefault(); dz.classList.add("drag"); }));
+  ["dragleave","drop"].forEach(ev=>dz.addEventListener(ev,e=>{ e.preventDefault(); dz.classList.remove("drag"); }));
+  dz.addEventListener("drop",e=>addFiles(e.dataTransfer.files));
+  fi.addEventListener("change",()=>addFiles(fi.files));
+  function addFiles(list){
+    const files=[...list].filter(f=>f.type.startsWith("video/")||f.type.startsWith("image/"));
+    if(!files.length){ toast("No video or image files in that selection.","err"); return; }
+    for(const f of files){
+      const url=URL.createObjectURL(f);
+      fileUrls.push(url);
+      fileItems.push({type:f.type.startsWith("video/")?"video":"image",src:url,poster:"",title:f.name,meta:"Your file · "+(f.size/1048576).toFixed(1)+" MB"});
+    }
+    s.dirty=true;
+    $("filesStatus").textContent=fileItems.length+" file(s) ready. Press Start when ready.";
+    $("filesStatus").className="status-line ok";
+    saveSettings();
+  }
+
+  // session controls
+  document.querySelectorAll("#durChips .chip").forEach(c=>c.addEventListener("click",()=>setDuration(+c.dataset.min)));
+  $("customMin").addEventListener("change",e=>{
+    const v=clamp(parseInt(e.target.value,10)||10,1,480); e.target.value=v;
+    document.querySelectorAll("#durChips .chip").forEach(c=>c.classList.remove("active"));
+    saveSettings();
+  });
+  document.querySelectorAll("#diffSeg button").forEach(b=>b.addEventListener("click",()=>setDifficulty(+b.dataset.diff)));
+  ["clipPreset","tglSound","tglRamp","tglAutoAdv","tglCountdown"].forEach(id=>{
+    $(id).addEventListener("change",()=>{
+      saveSettings(); syncBeatBtn();
+      if(id==="tglAutoAdv"&&(s.mode==="playing"||s.mode==="paused")) scheduleClipTimer();
+    });
+  });
+  $("beatSoundBtn").addEventListener("click",()=>{
+    $("tglSound").checked=!$("tglSound").checked; saveSettings(); syncBeatBtn(); initAudio();
+  });
+  $("bpmPlus").addEventListener("click",()=>{ s.bpmAdjust=clamp(s.bpmAdjust+2,-60,80); if(s.mode==="playing") onBeat(); });
+  $("bpmMinus").addEventListener("click",()=>{ s.bpmAdjust=clamp(s.bpmAdjust-2,-60,80); if(s.mode==="playing") onBeat(); });
+
+  // transport
+  $("startBtn").addEventListener("click",startSession);
+  $("idleStartBtn").addEventListener("click",startSession);
+  $("againBtn").addEventListener("click",()=>{ $("endOverlay").classList.add("hidden"); startSession(); });
+  $("changeBtn").addEventListener("click",resetToIdle);
+  $("endBtn").addEventListener("click",()=>endSession(false));
+  $("playPauseBtn").addEventListener("click",()=>{
+    if(s.mode==="playing"||s.mode==="paused") togglePause();
+    else startSession();
+  });
+  $("nextBtn").addEventListener("click",()=>{ if(s.mode==="playing"||s.mode==="paused") advance(1); });
+  $("prevBtn").addEventListener("click",()=>{ if(s.mode==="playing"||s.mode==="paused") advance(-1); });
+  $("muteBtn").addEventListener("click",toggleMute);
+  function toggleMute(){
+    s.muted=!s.muted; vid.muted=s.muted; syncMuteIcon();
+  }
+  $("pipBtn").addEventListener("click",async()=>{
+    try{
+      if(document.pictureInPictureElement) await document.exitPictureInPicture();
+      else if(vid.style.display!=="none"&&document.pictureInPictureEnabled) await vid.requestPictureInPicture();
+      else toast("Picture-in-picture needs a video clip on screen.");
+    }catch{ toast("Picture-in-picture isn't available here.","err"); }
+  });
+  $("fsBtn").addEventListener("click",toggleFs);
+  function toggleFs(){
+    if(document.fullscreenElement) document.exitFullscreen();
+    else{
+      const p=$("stage").requestFullscreen?.();
+      if(p&&p.catch) p.catch(()=>toast("Fullscreen isn't available here.","err"));
     }
   }
+  $("theaterBtn").addEventListener("click",()=>document.body.classList.toggle("theater"));
+  $("shareBtn").addEventListener("click",async()=>{
+    saveSettings();
+    const p=new URLSearchParams({src:s.source,sub:settings.sub,diff:settings.diff,mins:settings.minutes,sort:settings.sort,q:settings.gifQuery});
+    const link=location.origin+location.pathname+"?"+p.toString();
+    try{ await navigator.clipboard.writeText(link); toast("Session link copied — it opens with this exact setup.","ok"); }
+    catch{ prompt("Copy your session link:",link); }
+  });
+  $("savePresetBtn").addEventListener("click",()=>{
+    saveSettings();
+    const name=$("presetName").value.trim()||("Session · L"+settings.diff+" · "+settings.minutes+"m");
+    presets.unshift({name,data:JSON.parse(JSON.stringify(settings))});
+    presets=presets.slice(0,20);
+    lsSet(LS.presets,presets); renderPresets();
+    $("presetName").value="";
+    toast("Preset saved.","ok");
+  });
+  $("dcApplyBtn").addEventListener("click",()=>{
+    const [mins,d]=todaysChallenge();
+    setDuration(mins); setDifficulty(d);
+    document.querySelector("header.topbar")?.scrollIntoView?.({behavior:"smooth"});
+    toast("Challenge loaded: "+mins+" minutes at Level "+d+". Press Start when ready.","ok");
+  });
 
-  function nextGif() {
-    if (!state.gifs.length) return;
-    const gif = state.gifs[state.current % state.gifs.length];
-    state.current++;
-    $('gifNum').textContent = state.current;
-    if (gif?.embedUrl) showGif(gif.embedUrl, gif.title || '');
+  // keyboard (ignore while typing)
+  document.addEventListener("keydown",e=>{
+    const tag=(document.activeElement?.tagName||"").toLowerCase();
+    if(["input","textarea","select"].includes(tag)) return;
+    if(e.code==="Space"){ e.preventDefault(); if(s.mode==="playing"||s.mode==="paused") togglePause(); else if(s.mode==="idle") startSession(); }
+    else if(e.key==="ArrowRight"){ if(s.mode==="playing"||s.mode==="paused") advance(1); }
+    else if(e.key==="ArrowLeft"){ if(s.mode==="playing"||s.mode==="paused") advance(-1); }
+    else if(e.key==="m"||e.key==="M"){ toggleMute(); }
+    else if(e.key==="f"||e.key==="F"){ toggleFs(); }
+    else if(e.key==="t"||e.key==="T"){ document.body.classList.toggle("theater"); }
+    else if(e.key==="+"){ s.bpmAdjust=clamp(s.bpmAdjust+2,-60,80); }
+    else if(e.key==="-"){ s.bpmAdjust=clamp(s.bpmAdjust-2,-60,80); }
+  });
+  document.addEventListener("visibilitychange",()=>{
+    if(document.hidden&&s.mode==="playing"){ togglePause(); toast("Paused — tab hidden. Press play to resume."); }
+  });
+  window.addEventListener("beforeunload",()=>{ fileUrls.forEach(u=>URL.revokeObjectURL(u)); });
+}
+
+/* ---------------- boot ---------------- */
+function boot(){
+  // share-link params override saved settings
+  const q=new URLSearchParams(location.search);
+  if(q.has("src")||q.has("sub")||q.has("diff")||q.has("mins")){
+    if(q.get("src")) settings.source=q.get("src");
+    if(q.get("sub")) settings.sub=q.get("sub");
+    if(q.get("diff")) settings.diff=clamp(parseInt(q.get("diff"),10)||3,1,5);
+    if(q.get("mins")) settings.minutes=clamp(parseInt(q.get("mins"),10)||10,1,480);
+    if(q.get("sort")) settings.sort=q.get("sort");
+    if(q.get("q")) settings.gifQuery=q.get("q");
   }
-
-  function updateMetronome() {
-    const beat = (Date.now() % state.beatMs) / state.beatMs;
-    const angle = -90 + beat * 360;
-    $('needle').style.transform = `rotate(${angle}deg)`;
-
-    const pulse = $('pulse');
-    const scale = 1 + (1 - Math.abs(beat - 0.5) * 2) * 0.35;
-    pulse.style.transform = `scale(${scale})`;
-    pulse.style.opacity = `${0.6 + (1 - Math.abs(beat - 0.5) * 2) * 0.4}`;
-
-    requestAnimationFrame(updateMetronome);
-  }
-
-  function startBeatLoop() {
-    if (state.beatTimer) clearInterval(state.beatTimer);
-    nextGif();
-    state.beatTimer = setInterval(() => {
-      if (Date.now() < state.backoffUntil) return;
-      nextGif();
-    }, state.beatMs * 4);
-  }
-
-  function startProgressLoop() {
-    if (state.timer) clearInterval(state.timer);
-    state.timer = setInterval(() => {
-      const left = Math.max(0, state.endAt - Date.now());
-      $('timeLeft').textContent = fmtTime(left);
-      const pct = state.totalMs ? ((state.totalMs - left) / state.totalMs) * 100 : 0;
-      $('progress').style.width = `${Math.min(100, Math.max(0, pct))}%`;
-      if (left <= 0) stopPlayback();
-    }, 200);
-  }
-
-  function stopPlayback() {
-    if (state.timer) clearInterval(state.timer);
-    if (state.beatTimer) clearInterval(state.beatTimer);
-    if (state.fetchAbort) state.fetchAbort.abort();
-    state.timer = null;
-    state.beatTimer = null;
-    setStatus('Stopped.');
-  }
-
-  async function startPlayback() {
-    stopPlayback();
-
-    const niche = $('niche').value.trim();
-    if (!niche) {
-      setStatus('Enter a niche/tag.');
-      return;
-    }
-
-    const diff = Number($('difficulty').value || 3);
-    const minutes = Math.max(1, Number($('playMinutes').value || 10));
-
-    state.bpm = randBpm(diff);
-    state.beatMs = Math.round(60000 / state.bpm);
-    state.totalMs = minutes * 60 * 1000;
-    state.startAt = Date.now();
-    state.endAt = state.startAt + state.totalMs;
-    state.current = 0;
-    $('gifCount').textContent = '0';
-    $('gifNum').textContent = '0';
-    $('bpmDisplay').textContent = `BPM: ${state.bpm}`;
-
-    const results = await fetchGifs(niche);
-    state.gifs = results;
-    $('gifCount').textContent = state.gifs.length;
-
-    if (!state.gifs.length) {
-      setStatus('Failed to load GIFs.');
-      return;
-    }
-
-    setStatus(`Playing ${niche} at ${state.bpm} BPM.`);
-    nextGif();
-    startBeatLoop();
-    startProgressLoop();
-  }
-
-  $('startBtn').addEventListener('click', startPlayback);
-  $('stopBtn').addEventListener('click', stopPlayback);
-
-  updateMetronome();
-  $('timeLeft').textContent = '0:00';
+  applySettingsToUI(settings);
+  bindUI();
+  renderStats(); renderRecents(); renderPresets(); renderChallenge();
+  $("clipCount").textContent="0";
+  updateChrome();
+  if(recents.length===0&&settings.source==="reddit"&&settings.sub) pushRecent(settings.sub);
+}
+boot();
 </script>
-
+</body>
+</html>
+ery=q.get("q");
+  }
+  applySettingsToUI(settings);
+  bindUI();
+  renderStats(); renderRecents(); renderPresets(); renderChallenge();
+  $("clipCount").textContent="0";
+  updateChrome();
+  if(recents.length===0&&settings.source==="reddit"&&settings.sub) pushRecent(settings.sub);
+}
+boot();
+</script>
 </body>
 </html>
