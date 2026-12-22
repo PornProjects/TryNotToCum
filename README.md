@@ -49,6 +49,8 @@ If every route fails, the status line lists what happened on each route
 (`reddit jsonp: script load failed; corsproxy.io: Failed to fetch; …`) so
 the bottleneck is diagnosable instead of a bare "Failed to fetch".
 
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/button?url=https://github.com/PornProjects/TryNotToCum)
+
 **For a reliable route, deploy the bundled proxy** (`worker.js`, a ~40-line
 Cloudflare Worker — free tier is plenty):
 
