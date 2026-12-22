@@ -18,6 +18,7 @@ and presets live in your browser's `localStorage`.
 | **My files** | Drag & drop (or browse for) your own videos, GIFs and images. Files never leave your device. |
 | **My URLs** | Paste one media URL per line (mp4/webm/gif/jpg…). |
 | **GIF search** | Searches the free Openverse media index — no account or API key needed. |
+| **Redgifs search** | Search Redgifs by niche/tag and stream native MP4s from their public API — no account needed. Redgifs links inside Reddit posts play as embeds. |
 
 Subreddits with no native Reddit video posts or private/restricted
 communities may yield no clips. The demo reel, your files and your URLs
