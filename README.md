@@ -77,6 +77,14 @@ no proxies, and none of the IP blocks aimed at browsers/proxy services.
 - Refresh now: **Actions → Fetch subreddit snapshots → Run workflow**.
 - Page order: fresh snapshot (<3h) → live routes → any-age snapshot →
   archives. Snapshot clips are marked `· snapshot` in their source line.
+- If the runner still gets 403s, add an optional Reddit **script** app:
+  create one at reddit.com/prefs/apps (type: script, with your
+  username/password), then add `REDDIT_CLIENT_ID`,
+  `REDDIT_CLIENT_SECRET`, `REDDIT_USERNAME`, `REDDIT_PASSWORD` under repo
+  **Settings → Secrets and variables → Actions**. The workflow then uses a
+  password-grant OAuth token, which Reddit generally allows from
+  datacenter IPs. Without secrets it tries an anonymous installed-client
+  token (the page itself also tries that token against `oauth.reddit.com`).
 
 ## Session engine
 

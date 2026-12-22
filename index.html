@@ -732,6 +732,7 @@ function proxyAttempts(target){
   if(custom) list.push({name:"your proxy", url: custom.includes("{url}") ? custom.replace("{url}",encodeURIComponent(target)) : custom+encodeURIComponent(target)});
   list.push({name:"reddit jsonp", jsonp:true});
   list.push({name:"old reddit jsonp", jsonp:true, host:"old.reddit.com"});
+  list.push({name:"oauth anon", oauth:true, url:target.replace("www.reddit.com","oauth.reddit.com"), timeout:10000});
   for(const p of PUBLIC_PROXIES) list.push({name:p.name, url:p.make(target), timeout:p.timeout});
   list.push({name:"redlib", url:target.replace("www.reddit.com","redlib.kavin.rocks"), timeout:8000});
   list.push({name:"redlib2", url:target.replace("www.reddit.com","redlib.privacyredirect.com"), timeout:8000});
@@ -763,6 +764,17 @@ async function fetchWithTimeout(url, ms=8000, opts={}){
   try{ return await fetch(url,{...opts,headers:{Accept:"application/json",...(opts.headers||{})},credentials:opts.credentials||"omit",signal:ctl.signal}); }
   finally{ clearTimeout(to); }
 }
+let oauthToken="", oauthTokenAt=0;
+async function getOauthToken(){
+  if(oauthToken&&Date.now()-oauthTokenAt<30*60*1000) return oauthToken;
+  const body=new URLSearchParams({grant_type:"https://oauth.reddit.com/grants/installed_client",device_id:"DO_NOT_TRACK_THIS_DEVICE"});
+  const res=await fetchWithTimeout("https://www.reddit.com/api/v1/access_token",8000,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body});
+  if(!res.ok) throw new Error("oauth token HTTP "+res.status);
+  const j=await res.json();
+  if(!j?.access_token) throw new Error("oauth token missing");
+  oauthToken=j.access_token; oauthTokenAt=Date.now();
+  return oauthToken;
+}
 async function fetchJson(target){
   const failures=[];
   let seenStatus=null, seenEmpty=false;
@@ -776,7 +788,9 @@ async function fetchJson(target){
       if(json.data.children.length===0){ seenEmpty=true; throw new Error("empty listing"); }
       return json;
     }
-    const res=await fetchWithTimeout(a.url, a.timeout||8000, a.controller?{signal:a.controller.signal}:{});
+    const fetchOpts=a.controller?{signal:a.controller.signal}:{};
+    if(a.oauth) fetchOpts.headers={Authorization:"Bearer "+await getOauthToken()};
+    const res=await fetchWithTimeout(a.url, a.timeout||8000, fetchOpts);
     const text=await res.text();
     noteStatus(res.status);
     if(!res.ok) throw new Error("HTTP "+res.status);

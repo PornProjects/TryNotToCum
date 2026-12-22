@@ -14,11 +14,11 @@ const HEADERS = {
   "Accept": "application/json",
 };
 
-async function fetchText(url, timeout = 15000) {
+async function fetchText(url, timeout = 15000, extraHeaders = {}) {
   const ctl = new AbortController();
   const to = setTimeout(() => ctl.abort(), timeout);
   try {
-    const res = await fetch(url, { headers: HEADERS, signal: ctl.signal });
+    const res = await fetch(url, { headers: { ...HEADERS, ...extraHeaders }, signal: ctl.signal });
     return { ok: res.ok, status: res.status, text: await res.text() };
   } finally { clearTimeout(to); }
 }
@@ -32,25 +32,47 @@ function parseListing(text, via) {
   }
 }
 
+let cachedToken = null;
+async function getOAuthToken() {
+  if (cachedToken) return cachedToken;
+  const id = process.env.REDDIT_CLIENT_ID, secret = process.env.REDDIT_CLIENT_SECRET;
+  const body = (id && secret)
+    ? new URLSearchParams({ grant_type: "password", username: process.env.REDDIT_USERNAME || "", password: process.env.REDDIT_PASSWORD || "" })
+    : new URLSearchParams({ grant_type: "https://oauth.reddit.com/grants/installed_client", device_id: "DO_NOT_TRACK_THIS_DEVICE" });
+  const headers = { ...HEADERS, "Content-Type": "application/x-www-form-urlencoded" };
+  if (id && secret) headers.Authorization = "Basic " + Buffer.from(`${id}:${secret}`).toString("base64");
+  const res = await fetch("https://www.reddit.com/api/v1/access_token", { method: "POST", headers, body });
+  if (!res.ok) throw new Error(`oauth token HTTP ${res.status}`);
+  const j = await res.json();
+  if (!j.access_token) throw new Error("oauth token missing in response");
+  cachedToken = j.access_token;
+  return cachedToken;
+}
+
 async function fetchListing(sub) {
   const target = `https://www.reddit.com/r/${sub}/hot.json?limit=100&raw_json=1`;
-  const attempts = [
+  const attempts = [];
+  try {
+    const tok = await getOAuthToken();
+    attempts.push(["oauth", `https://oauth.reddit.com/r/${sub}/hot.json?limit=100&raw_json=1`, 15000, { Authorization: `Bearer ${tok}` }]);
+  } catch (e) { console.log(`::warning title=oauth::${e.message || e}`); }
+  attempts.push(
     ["old.reddit.com", `https://old.reddit.com/r/${sub}/hot.json?limit=100&raw_json=1`, 15000],
     ["www.reddit.com", target, 15000],
     ["allorigins", "https://api.allorigins.win/raw?url=" + encodeURIComponent(target), 25000],
     ["codetabs", "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(target), 15000],
     ["corsfix", "https://proxy.corsfix.com/?" + target, 15000],
     ["jina", "https://r.jina.ai/" + target, 25000],
-  ];
-  let lastErr = null;
-  for (const [name, url, timeout] of attempts) {
+  );
+  const errs = [];
+  for (const [name, url, timeout, extraHeaders] of attempts) {
     try {
-      const { ok, status, text } = await fetchText(url, timeout);
-      if (!ok) { lastErr = new Error(`${name} HTTP ${status}`); continue; }
+      const { ok, status, text } = await fetchText(url, timeout, extraHeaders);
+      if (!ok) { errs.push(`${name} HTTP ${status}`); continue; }
       return { json: parseListing(text, name), via: name };
-    } catch (e) { lastErr = new Error(`${name}: ${e.message || e}`); }
+    } catch (e) { errs.push(`${name}: ${e.message || e}`); }
   }
-  throw lastErr || new Error("all routes failed");
+  throw new Error(errs.join(" | ").slice(0, 400));
 }
 
 function itemsFrom(json) {
